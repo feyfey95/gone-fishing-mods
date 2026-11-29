@@ -1,5 +1,5 @@
 {
-  "Version": "0.7-movement-sync-beta",
+  "Version": "0.8-ack-recovery-beta",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -42,7 +42,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/FasterBeerDrinking.lua",
-      "SHA256": "7ceb05e9e661f649c32713fcdedad9e4dd4f9929d2f0c2fcaea9a61318ee9b85"
+      "SHA256": "d86b8debcafe896b9c4c68d341b9c2b0d1aa3052c8aad24df385a6c07b9d2464"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ForceEnablePerks.lua",
@@ -66,7 +66,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerBridge.lua",
-      "SHA256": "975dccdc81aecdd7cfaaf0a79ad3c900a103e5c8af0d89b8a9a800d54abc83ce"
+      "SHA256": "db3a6a2af10ac7d78a21032223e621b2117a6a90e4fab877a336b535abe97761"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerDiscovery.lua",
@@ -74,7 +74,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerMovement.lua",
-      "SHA256": "6a28f7e5797442a1322347466ce53ee84de2b2d55ae53fc74fd1ff8d78a27b4d"
+      "SHA256": "3e6396ed22c70472b94f55ef5c99f7d85157559038f96c4bb8ea76b027f12184"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerProtocol.lua",
@@ -94,7 +94,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ChatControlFilter.lua",
-      "SHA256": "ca41f9d177d4f39d40c1f6dfe2d3ddfdc49c5fe6c0bb4c729c73994b8e51e79d"
+      "SHA256": "ded3bc54f9a3b1284077fe67fb3f5627e08c6987983ecbab3b71ec3fd248c7e3"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/GambleObjectScope.lua",

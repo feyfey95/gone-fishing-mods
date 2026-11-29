@@ -84,7 +84,7 @@ return function(config)
     end
     local function new_session(ctx,key)
         M.Driver:Reset();M.Sequence=0;M.Pending={};M.LastState=nil;M.Ack=nil;M.Attempts=0;M.Ready=false
-        M.LastHello=nil;M.LastPacket=nil;M.Replies={};M.Hellos={};M.VersionMismatch=false;M.VersionWarning=false
+        M.LastHello=nil;M.LastPacket=nil;M.Replies={};M.Hellos={};M.VersionMismatch=false;M.VersionWarning=false;M.Probe=nil;M.LastProbeAt=nil;M.ProbeReplies={}
         M.ContextKey=key;M.IsHost=ctx.IsAuthority;M.LastAckAt=nil;M.HadAck=false;generation=generation+1
         if M.IsHost then
             M.Nonce=hash(key..":"..os.time()..":"..generation)
@@ -115,24 +115,48 @@ return function(config)
             if previous and now-previous.Time<1 then return false,"hello rate"end
             if not previous or previous.Challenge~=challenge then M.Session:Disconnect(ctx.Controller);M.Replies[ctx.Key]=nil end
             M.Hellos[ctx.Key]={Challenge=challenge,Time=now}
-            send_client(ctx,"GFMPH2|"..M.Nonce.."|"..challenge.."|0.7");return true
+            send_client(ctx,"GFMPH2|"..M.Nonce.."|"..challenge.."|0.8");return true
+        end
+        local probe_nonce,probe_seq=message:match("^GFMPV2|(%x%x%x%x%x%x%x%x)|(%d+)$")
+        if probe_nonce then
+            probe_seq=tonumber(probe_seq)
+            if not probe_seq or probe_seq<1 or probe_seq>2147483647 then return false end
+            local now=os.time();local previous=M.ProbeReplies[ctx.Key]
+            if previous and now-previous<2 then return false,"probe rate"end
+            M.ProbeReplies[ctx.Key]=now
+            local peer=M.Session.Peers[ctx.Key]
+            local reason=probe_nonce~=M.Nonce and "session" or (not peer or peer.Sequence~=probe_seq)and "state" or nil
+            if reason then
+                send_client(ctx,"GFMPR2|"..probe_nonce.."|"..probe_seq.."|"..reason)
+                log("movement verification failed player="..tostring(ctx.PlayerId).." reason="..reason)
+                return true
+            end
+            if not ctx.IsLocal then
+                local targets=M.Driver:Apply(ctx,peer.State)
+                if targets then ack(ctx,probe_seq,targets);return true end
+            end
+            return false
         end
         local cached=M.Replies[ctx.Key]
         if cached and cached.Message==message then
+            local peer=M.Session.Peers[ctx.Key]
+            if not peer or peer.Sequence~=cached.Sequence then M.Replies[ctx.Key]=nil;return false,"stale reply cache"end
             if os.time()-cached.Time>=1 then
-                cached.Time=os.time();ack(ctx,cached.Sequence,cached.Targets)
+                cached.Time=os.time()
+                local targets=M.Driver:Apply(ctx,peer.State)
+                if targets then cached.Targets=targets;ack(ctx,cached.Sequence,targets)end
             end
             return true
         end
         local state,reason=M.Session:Receive(ctx.Controller,message)
         if not state then return false,reason end
         if not ctx.IsLocal then
+            local seq=M.Session.Peers[ctx.Key].Sequence
+            -- Keep the request even if property application throws; retry must be able to finish it.
+            local reply={Message=message,Sequence=seq,Time=os.time()}
+            M.Replies[ctx.Key]=reply
             local targets=M.Driver:Apply(ctx,state)
-            if targets then
-                local seq=M.Session.Peers[ctx.Key].Sequence
-                M.Replies[ctx.Key]={Message=message,Sequence=seq,Targets=targets,Time=os.time()}
-                ack(ctx,seq,targets)
-            end
+            if targets then reply.Targets=targets;ack(ctx,seq,targets)end
         end
         log("accepted player="..tostring(ctx.PlayerId).." speed="..state.Speed.." air="..tostring(state.AirJump))
         return true
@@ -142,28 +166,45 @@ return function(config)
         local ctx=for_chat(component)
         if not ctx or not ctx.IsLocal or ctx.IsAuthority or M.IsHost or type(message)~="string" or #message>160 then return false end
         local _,legacy=message:match("^GFMPH1|(%x%x%x%x%x%x%x%x)|(%x%x%x%x%x%x%x%x)$")
-        if legacy and legacy==M.Challenge then
+        local _,older=message:match("^GFMPH2|(%x%x%x%x%x%x%x%x)|(%x%x%x%x%x%x%x%x)|0%.7$")
+        if (legacy or older) and (legacy or older)==M.Challenge then
             M.Ready=false;M.Ack=nil;M.VersionMismatch=true;M.LastPacket=nil
             if not M.VersionWarning then
-                M.VersionWarning=true;log("incompatible host build: both sides require 0.7")
+                M.VersionWarning=true;log("incompatible host build: both sides require 0.8")
                 if GonFishModAPI and GonFishModAPI.SendLocalChatMessage then
-                    GonFishModAPI.SendLocalChatMessage("GFM Coop","Host mod update required: install 0.7 on both sides",color)
+                    GonFishModAPI.SendLocalChatMessage("GFM Coop","Host mod update required: install 0.8 on both sides",color)
                 end
             end
             return false
         end
-        local nonce,challenge=message:match("^GFMPH2|(%x%x%x%x%x%x%x%x)|(%x%x%x%x%x%x%x%x)|0%.7$")
+        local nonce,challenge=message:match("^GFMPH2|(%x%x%x%x%x%x%x%x)|(%x%x%x%x%x%x%x%x)|0%.8$")
         if nonce and challenge==M.Challenge then
             if not M.Ready or M.Nonce~=nonce then M.Sequence=0;M.Pending={};M.LastState=nil;M.LastPacket=nil end
             M.Nonce=nonce;M.Ready=true;log("host handshake received");return true
         end
+        local repair_nonce,repair_seq,repair_reason=message:match("^GFMPR2|(%x%x%x%x%x%x%x%x)|(%d+)|(%a+)$")
+        if repair_nonce then
+            local probe=M.Probe
+            if not probe or repair_nonce~=probe.Nonce or tonumber(repair_seq)~=probe.Sequence then return false end
+            if repair_reason~="session"and repair_reason~="state"then return false end
+            M.Probe=nil;M.Ack=nil;M.LastState=nil;M.LastPacket=nil;M.Pending={}
+            if repair_reason=="session"then
+                M.Ready=false;M.LastHello=nil;M.Attempts=0;M.Nonce=nil;generation=generation+1
+                M.Challenge=hash(M.ContextKey..":session:"..generation..":"..os.time())
+            end
+            log("movement state repair requested; reason="..repair_reason)
+            return true
+        end
         local n,seq,speed,jump,crouch=message:match("^GFMPA2|(%x%x%x%x%x%x%x%x)|(%d+)|(%d+%.%d%d%d)|(%d+%.%d%d%d)|(%d+%.%d%d%d)$")
         seq,speed,jump,crouch=tonumber(seq),tonumber(speed),tonumber(jump),tonumber(crouch)
         if n~=M.Nonce or not seq or not speed or not jump or speed>20000 or jump>5000 or not crouch or crouch>20000 then return false end
-        local pending=M.Pending[seq]
+        -- A repeated mode can have multiple pending sequences. Old ACKs cannot complete the newest request.
+        if seq~=M.Sequence then return false end
+        local probe=M.Probe
+        local pending=M.Pending[seq] or (probe and probe.Sequence==seq and probe.Signature)
         if not pending or pending~=fingerprint(local_state())then return false end
         M.Ack={Speed=speed,JumpZ=jump,Crouch=crouch,Signature=movement_signature(local_state())}
-        M.LastAckAt=os.time()
+        M.LastAckAt=os.time();M.LastProbeAt=M.LastAckAt;M.Probe=nil
         M.LastPacket=nil
         if not M.HadAck then
             M.HadAck=true
@@ -264,12 +305,32 @@ return function(config)
             local packet=assert(Codec.Encode(M.Nonce,M.Sequence,state))
             M.Pending[M.Sequence]=signature
             M.LastState=signature
+            M.Probe=nil
             M.LastPacket=packet;M.LastSent=os.time();M.Retries=0
             send_server(ctx,packet)
             for seq in pairs(M.Pending)do if seq<M.Sequence-16 then M.Pending[seq]=nil end end
         elseif M.LastPacket and os.time()-M.LastSent>=2 and (M.Retries or 0)<3 then
             M.LastSent=os.time();M.Retries=(M.Retries or 0)+1
             send_server(ctx,M.LastPacket)
+        end
+        local active=state.Speed>0 or state.AirJump or state.MaxWin
+        if not M.LastPacket and active then
+            if M.Probe then
+                local elapsed=now-M.Probe.At
+                if elapsed>=8 then
+                    M.Probe=nil;M.Ready=false;M.Pending={};M.LastState=nil;M.LastPacket=nil
+                    M.LastHello=nil;M.Attempts=0;M.Nonce=nil;generation=generation+1
+                    M.Challenge=hash(key..":verify:"..generation..":"..now)
+                    log("movement verification timed out; re-handshake requested")
+                elseif elapsed>=4 and not M.Probe.Retried then
+                    M.Probe.Retried=true
+                    send_server(ctx,"GFMPV2|"..M.Probe.Nonce.."|"..M.Probe.Sequence)
+                end
+            elseif now-(M.LastProbeAt or now)>=15 then
+                M.LastProbeAt=now
+                M.Probe={Nonce=M.Nonce,Sequence=M.Sequence,Signature=signature,At=now}
+                send_server(ctx,"GFMPV2|"..M.Nonce.."|"..M.Sequence)
+            end
         end
     end
     local function hook(receiver)
@@ -302,7 +363,7 @@ return function(config)
         pcall(RegisterHook,"/Game/MultiplayerChat/ChatWidgets/Message.Message_C:"..name,observe_message)
     end
     function M.NotifyStateChanged()
-        M.VersionMismatch=false;M.VersionWarning=false
+        M.VersionMismatch=false;M.VersionWarning=false;M.Probe=nil
         M.LastState=nil -- an explicit user action also requests a fresh confirmation
         local ok,err=pcall(M.Tick)
         if not ok and M.LastError~=tostring(err)then M.LastError=tostring(err);log("state change: "..M.LastError)end
@@ -312,6 +373,6 @@ return function(config)
         if not ok and M.LastError~=tostring(err)then M.LastError=tostring(err);log("tick: "..M.LastError)end
         return false
     end)
-    log("v0.7 transport loaded; event-driven state channel")
+    log("v0.8 transport loaded; event-driven state channel")
     return M
 end

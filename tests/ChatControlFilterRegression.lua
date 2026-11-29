@@ -6,6 +6,10 @@ local wire="GFMP1|25c800f0|4|5|0|1|5|1"
 assert(filter:Wire(wire) and filter:Wire("GFM Coop: "..wire) and filter:Wire("<x>GFM Coop:</> "..wire))
 for _,v in ipairs({"GFMP2|25c800f0|4|5|0|1|5|1","GFMPH2|25c800f0|12345678|0.7","GFMPA2|25c800f0|2|1500.000|420.000|750.000"})do assert(filter:Wire("GFM Coop: "..v))end
 assert(not filter:Wire("hello "..wire) and not filter:Wire("GFM Coop: ordinary chat"))
+for _,wire in ipairs({"GFMPV2|25c800f0|7","GFMPR2|25c800f0|7|state","GFMPR2|25c800f0|7|session","GFMPH2|25c800f0|12345678|0.8"})do
+ assert(filter:Wire(wire) and filter:Wire("GFM Coop: "..wire))
+end
+assert(not filter:Wire("GFMPR2|25c800f0|7|arbitrary"))
 local function widget(text,getter)
  local b={Text=text};if getter then b.Text=nil;b.GetText=function()return {ToString=function()return text end}end end
  local w={MessageText=b,collapsed=0,SetVisibility=function(self,state)assert(state==1);self.collapsed=self.collapsed+1 end}

@@ -28,9 +28,12 @@ run(root / "tests/MovementControlsRegression.lua", src / "PlayerMovement.lua", "
 run(root / "tests/MovementAckRegression.lua", src / "PlayerMovement.lua", "1")
 run(root / "tests/ChatControlFilterRegression.lua", src)
 run(root / "tests/NetworkRegression.lua", src)
+for scenario in ["stale", "idle", "restart", "probe_loss", "write_rejected", "quiet", "legacy", "two_peers"]:
+    run(root / "tests/NetworkRecoveryRegression.lua", src, scenario)
 run(root / "tests/PublicEditionRegression.lua", src)
 run(root / "tests/RemoteGamblingRegression.lua", src)
 run(root / "tests/PerkSpeedRegression.lua", src / "ForceEnablePerks.lua")
+run(root / "tests/BeerDrinkingRegression.lua", src)
 # The actual loader discovers settings.lua from the same directory as modules in this harness.
 with tempfile.TemporaryDirectory(prefix="gfm-loader-") as temp:
     import shutil

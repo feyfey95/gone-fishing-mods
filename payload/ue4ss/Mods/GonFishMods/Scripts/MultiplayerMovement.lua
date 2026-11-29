@@ -51,6 +51,14 @@ function Driver:Apply(context,state)
         if record.JumpBase then context.Pawn.JumpMaxCount=record.JumpBase;record.JumpBase=nil end
         if record.JumpZBase then movement.JumpZVelocity=record.JumpZBase;record.JumpZBase=nil end
     end
+    if state.Speed>0 then
+        assert(math.abs(movement.MaxWalkSpeed-record.SpeedBase*state.Speed)<0.01,"server walk speed write rejected")
+        if record.CrouchBase then assert(math.abs(movement.MaxWalkSpeedCrouched-record.CrouchBase*state.Speed)<0.01,"server crouch speed write rejected")end
+    end
+    if state.AirJump then
+        assert(context.Pawn.JumpMaxCount==2147483647,"server air-jump count write rejected")
+        assert(math.abs(movement.JumpZVelocity-record.JumpZBase)<0.01,"server jump velocity write rejected")
+    end
     return {Crouch=state.Speed>0 and record.CrouchBase and movement.MaxWalkSpeedCrouched or 0,Speed=state.Speed>0 and movement.MaxWalkSpeed or 0,JumpZ=state.AirJump and movement.JumpZVelocity or 0}
 end
 function Driver:Prune(active)

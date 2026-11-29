@@ -191,8 +191,8 @@ assert(after-scans<=2,"idle bridge ticks repeatedly scan the controller array")
 host_print("200 idle ticks use cached valid controllers PASS")
 local before_packets=clients[3].sent or 0
 for i=1,30 do clock=clock+1;tick(clients[3]);tick(server)end
-assert((clients[3].sent or 0)==before_packets,"idle clients emitted periodic full-state RPCs")
-host_print("30 seconds with unchanged state send no chat RPCs and retain valid synchronization PASS")
+assert((clients[3].sent or 0)-before_packets<=2,"active verification exceeded two short RPCs in 30 seconds")
+host_print("30 seconds with active state use bounded short verification and retain synchronization PASS")
 within(clients[3],function()
     assert(not clients[3].bridge.ReceiveClient(clients[3].players[3].chat,"GFMPH1|12345678|"..clients[3].bridge.Challenge))
     assert(clients[3].bridge.VersionMismatch and not clients[3].bridge.Ready and not clients[3].bridge.Ack)
