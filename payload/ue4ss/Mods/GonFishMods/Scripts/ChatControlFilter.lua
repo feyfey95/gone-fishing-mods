@@ -7,7 +7,7 @@ function Filter:Wire(text)
     local command=text:match("^GFM Coop:%s*(!purple.*)$") or text
     if #command<=160 then
         if command:match("^!purple %d+$") then return true end
-        local stage=command:match("^!purplefx %d+ %d+ (%a+) %-?%d+ %-?%d+ %-?%d+ %-?%d+%.%d+ %-?%d+%.%d+ %-?%d+%.%d+$")
+        local stage=command:match("^!purplefx %d+ %d+ (%a+) %-?%d+ %-?%d+ %-?%d+ %-?%d+%.%d+ %-?%d+%.%d+ %-?%d+%.%d+ ?%d*$")
         if stage=="charge" or stage=="fly" or stage=="impact" then return true end
     end
     text=text:match("^GFM Coop:%s*(GFMP.*)$") or text

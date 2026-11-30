@@ -47,98 +47,88 @@ localCtx.Pawn.world=level("Test/Proto.Proto");sky.world=localCtx.Pawn.world
 hour(2240);hour(10);assert(started==2 and stopped==2)
 hour(2145);hour(2202);assert(started==3)
 localCtx=ctx
-local visuals,sparks={},{}
+local visuals,sounds,packets,keys={},{},{},{}
 package.loaded.PurpleVisuals={
-    orb=function(_,pos,color)local a={pos=pos,color=color};visuals[color]=a;return a end,
-    move=function(a,pos)if a then a.pos=pos end end, remove=function(a)if a then a.dead=true end end,
-    lightning=function(_,pos) sparks[#sparks+1]=pos.X end}
-local damage,wire,keys={},{},{}
-local function includes(list,item) for _,o in ipairs(list)do if o==item then return true end end end
-local function target(x,y)
-    return {x=x,y=y,bCanBeDamaged=true,IsA=function()return false end,GetFullName=function()return "test target" end}
-end
-local launchX=305
-local near,far,side=target(launchX+80,0),target(launchX+1006,0),target(launchX+500,95)
-local behind,tooFar=target(launchX-260,0),target(launchX+1100,0)
-local trollClass={}
-local function troll(x,y)
-    local actor=target(x,y)
-    actor.health=450
-    actor.IsA=function(_,class)return class==trollClass end
-    actor.IsPlayerControlled=function()return false end
-    actor.CapsuleComponent={
-        K2_GetComponentLocation=function()return {X=actor.x,Y=actor.y,Z=140} end,
-        GetScaledCapsuleRadius=function()return 48 end,
-        GetScaledCapsuleHalfHeight=function()return 150 end}
-    return actor
-end
-local closeTroll=troll(launchX-145,0)
-local farTroll=troll(launchX+970,22)
-local offAxis=troll(launchX+700,180)
-local latePlayer=target(launchX+610,0)
-latePlayer.IsA=function()return true end
+    orb=function(_,pos,color) local obj={pos=pos}; visuals[color]=obj;return obj end,
+    move=function(obj,pos) if obj then obj.pos=pos end end,
+    remove=function(obj) if obj then obj.dead=true end end,
+    thunder=function(w,pos) assert(w==world); sounds[#sounds+1]=pos end,
+}
+local playerClass={}
+local monsterClass={GetFName=function()return {ToString=function()return "BP_SleepingTroll_C" end} end}
+local monster={GetClass=function()return monsterClass end,GetFullName=function()return "Troll" end,
+    PlayerState={},Controller={}}
+ctx.Pawn.GetFullName=function()return "Player" end
+local shots,damage=0,0
+local blocker,hitDistance=monster,610
 local statics={GetTimeSeconds=function()return t end,
-    GetAllActorsOfClass=function(_,w,_,out)
-        assert(w==world)
-        for i,a in ipairs({closeTroll,farTroll,offAxis,ctx.Pawn,protected}) do out[i]=a end
-    end,
-    ApplyDamage=function(_,actor,amount,controller,causer)
-        assert(amount==300 and controller==peer.Controller and causer==peer.Pawn)
-        damage[actor]=(damage[actor] or 0)+1
-        if actor.health then actor.health=actor.health-amount end
-        return amount
+    ApplyDamage=function(_,actor,amount,controller,source)
+        assert(actor==monster and amount==300 and controller==peer.Controller and source==peer.Pawn)
+        damage=damage+1
+        return 300
     end}
-local sys={SphereOverlapActors=function(_,_,pos,radius,types,_,ignore,out)
-    assert(radius==65 and includes(ignore,ctx.Pawn) and includes(ignore,peer.Pawn) and includes(ignore,protected))
-    assert(includes(types,2) and pos.Y==0 and pos.Z==45)
-    for _,actor in ipairs({near,far,side,latePlayer,behind,tooFar}) do
-        if (actor.x-pos.X)^2+(actor.y-pos.Y)^2<=radius^2 then out[#out+1]=actor end
+local cameraOrigin={X=100,Y=160,Z=190}
+ctx.Controller.PlayerCameraManager={GetCameraLocation=function()return cameraOrigin end,
+    GetCameraRotation=function()return {Yaw=90,Pitch=0}end}
+local system={LineTraceSingle=function(_,source,eye,finish,channel,complex,ignore,debug,out,ignoreSelf)
+    shots=shots+1
+    assert(ignore[1]==source and #ignore==1 and channel==0 and complex==false and debug==0 and ignoreSelf)
+    if source==ctx.Pawn then
+        assert(eye==cameraOrigin and math.abs(finish.X-eye.X)<0.01 and finish.Y-eye.Y==1166)
+    else
+        assert(source==peer.Pawn and eye.X==peer.Pawn.x and eye.Z==45 and finish.X-eye.X==1166)
     end
-    -- Only the off-axis troll's large TNT sensor overlaps this stock query.
-    out[#out+1]=offAxis
-    return #out>0
+    if not blocker then return false end
+    out.ImpactPoint={X=eye.X+hitDistance,Y=eye.Y,Z=eye.Z}
+    out.HitObjectHandle={ReferenceObject={Get=function()return blocker end}}
+    return true
 end}
-StaticFindObject=function(name)
-    if name:find("BP_SleepingTroll") then return trollClass end
-    return name:find("GameplayStatics") and statics or sys
+StaticFindObject=function(path)
+    if path:find("GameplayStatics") then return statics end
+    if path:find("ThirdPerson") then return playerClass end
+    return system
 end
 GonFishModAPI={BindGameThreadKey=function(k,fn)keys[k]=fn end}
-GonFishMultiplayer={BroadcastPurple=function(packet)wire[#wire+1]=packet end}
+GonFishMultiplayer={BroadcastPurple=function(packet)packets[#packets+1]=packet end}
+local clock=100
+local oldTime=os.time
+os.time=function()return clock end
 local config={AllowMembers=false,DebugHits=true}
 dofile(src.."/HollowPurple.lua")(config)
-assert(keys[0x47] and not GonFishPurpleCast(peer,1))
+assert(keys[0x43] and not keys[0x47] and not GonFishPurpleCast(peer,1))
 config.AllowMembers=true
 assert(GonFishPurpleCast(peer,1) and not GonFishPurpleCast(peer,1))
 callbacks[33]();local x=visuals.red.pos.X;local gap=visuals.blue.pos.Y-visuals.red.pos.Y
-peer.Pawn.x=peer.Pawn.x+100;t=0.9;callbacks[33]()
+t=0.9;peer.Pawn.x=peer.Pawn.x+100;callbacks[33]()
 assert(visuals.red.pos.X==x+100 and visuals.blue.pos.Y-visuals.red.pos.Y<gap)
-t=1.36;callbacks[33]();assert(visuals.red.dead and visuals.blue.dead and not visuals.purple.dead)
-t=1.48;callbacks[33]()
-assert(damage[near]==1 and not damage[far] and not visuals.purple.dead)
-assert(closeTroll.health==150 and farTroll.health==450 and offAxis.health==450)
--- A stalled frame still sweeps the full remaining path and hits the far end.
-t=2.1;callbacks[33]();callbacks[33]()
-assert(visuals.purple.dead and #wire==3 and damage[near]==1 and damage[far]==1)
-assert(not damage[side] and not damage[latePlayer] and not damage[behind] and not damage[tooFar])
-assert(closeTroll.health==150 and farTroll.health==150 and offAxis.health==450)
-assert(#sparks==4 and sparks[1]==launchX+250 and sparks[4]==launchX+1006)
+t=1.36;callbacks[33]();assert(shots==1 and damage==1 and #sounds==1 and #packets==2)
+local fly=packets[2]
+assert(fly:match(" fly ") and fly:match(" 450$"))
+t=2;callbacks[33]()
+assert(visuals.purple.dead and visuals.purple.pos.X==peer.Pawn.x+610)
+-- Point-blank hit before the visual muzzle and a teammate blocking the next shot.
+clock=106;hitDistance=40;assert(GonFishPurpleCast(peer,2));t=3.4;callbacks[33]()
+assert(shots==2 and damage==2 and packets[#packets]:match(" 0$"))
+clock=112;blocker=ctx.Pawn;assert(GonFishPurpleCast(peer,3));t=4.8;callbacks[33]()
+assert(shots==3 and damage==2)
+clock=118;blocker=nil;keys[0x43]();t=6.2;callbacks[33]()
+assert(shots==4 and damage==2 and packets[#packets]:match(" 1006$"))
 localCtx={Pawn=pawn(0),IsLocal=true,IsAuthority=false}
 dofile(src.."/HollowPurple.lua")(config)
-GonFishPurpleFX(localCtx,wire[1]);GonFishPurpleFX(localCtx,wire[2])
-t=2.8;callbacks[33]();GonFishPurpleFX(localCtx,wire[3])
-assert(#sparks==8 and damage[near]==1 and damage[far]==1)
-assert(farTroll.health==150 and closeTroll.health==150)
-local bolt={Deactivate=function(self)self.deactivated=true end}
-local purpleAsset={}
-local niagara={SpawnSystemAtLocation=function(_,w,fx,pos,rot,_,destroy,activate)
-    assert(w==world and fx==purpleAsset and pos.X==launchX and rot.Yaw==90 and destroy and activate)
-    return bolt
-end}
-StaticFindObject=function(path)
-    if path=="/Script/Niagara.Default__NiagaraFunctionLibrary" then return niagara end
-    if path=="/Game/Vefects/Zap_VFX/VFX/Zap/Particles/NS_Zap_05_Purple.NS_Zap_05_Purple" then return purpleAsset end
-    error("unexpected visual asset "..path)
+GonFishPurpleFX(localCtx,packets[1]);GonFishPurpleFX(localCtx,fly);GonFishPurpleFX(localCtx,fly)
+t=7;callbacks[33]();GonFishPurpleFX(localCtx,fly)
+assert(shots==4 and damage==2 and #sounds==5 and visuals.purple.dead)
+os.time=oldTime
+local clip={}
+local plays=0
+statics.SpawnSoundAtLocation=function(_,w,asset,_,_,vol,pitch,offset,_,_,autoDestroy)
+    assert(w==world and asset==clip and vol>0 and pitch==1 and offset==0 and autoDestroy)
+    plays=plays+1
 end
-dofile(src.."/PurpleVisuals.lua").lightning(world,{X=launchX},{X=0,Y=1,Z=0})
-assert(callbacks[350] and callbacks[350]() and bolt.deactivated)
-print("Menu, lobby and late-join silence; dusk crossing on host and client; piercing line, far target, immunity, deduplication and purple lightning on peers PASS")
+StaticFindObject=function(path)
+    if path=="/Script/Engine.Default__GameplayStatics" then return statics end
+    if path=="/Game/UltraDynamicSky/Sound/Close_Thunder/CloseThunder_1.CloseThunder_1" then return clip end
+end
+dofile(src.."/PurpleVisuals.lua").thunder(world,cameraOrigin)
+assert(plays==1)
+print("Night timing; C binding; host and member musket aim, near hit, protected player, miss, clipped visuals, single damage and thunder per peer PASS")

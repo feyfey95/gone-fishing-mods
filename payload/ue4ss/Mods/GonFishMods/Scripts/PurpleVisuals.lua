@@ -1,16 +1,12 @@
 local P=require("GonFishPlayers")
 local V={}
-local cache={}
 local function asset(path)
-    if not P.Valid(cache[path]) then
-        local obj=StaticFindObject(path)
-        if not P.Valid(obj) and LoadAsset and path:sub(1,7)~="/Script" then
-            obj=LoadAsset(path)
-            if not P.Valid(obj) then obj=StaticFindObject(path) end
-        end
-        cache[path]=obj
+    local obj=StaticFindObject(path)
+    if not P.Valid(obj) and LoadAsset and path:sub(1,7)~="/Script" then
+        obj=LoadAsset(path)
+        if not P.Valid(obj) then obj=StaticFindObject(path) end
     end
-    return cache[path]
+    return obj
 end
 local colors={
     red={tag="01_Red",rgb={R=5,G=0.02,B=0.04,A=1},size=0.58},
@@ -59,22 +55,16 @@ function V.orb(world,position,color)
     if ok then return actor end
     print("[PurpleVisuals] "..tostring(actor).."\n")
 end
-function V.lightning(world,position,dir)
-    pcall(function()
-        local fx=asset("/Game/Vefects/Zap_VFX/VFX/Zap/Particles/NS_Zap_05_Purple.NS_Zap_05_Purple")
-        local niagara=asset("/Script/Niagara.Default__NiagaraFunctionLibrary")
-        if not P.Valid(fx) or not P.Valid(niagara) then return end
-        local rotation={Pitch=math.deg(math.asin(math.max(-1,math.min(1,dir.Z)))),Yaw=math.deg(math.atan(dir.Y,dir.X)),Roll=0}
-        local bolt=niagara:SpawnSystemAtLocation(world,fx,position,rotation,{X=0.55,Y=0.55,Z=0.55},true,true,0,false)
-        if P.Valid(bolt) then
-            LoopInGameThreadWithDelay(350,function()
-                if P.Valid(bolt) then bolt:Deactivate() end
-                return true
-            end)
-        end
+function V.thunder(world,position)
+    local ok,err=pcall(function()
+        local sound=asset("/Game/UltraDynamicSky/Sound/Close_Thunder/CloseThunder_1.CloseThunder_1")
+        local statics=asset("/Script/Engine.Default__GameplayStatics")
+        if not P.Valid(sound) or not P.Valid(statics) then error("thunder audio unavailable") end
+        statics:SpawnSoundAtLocation(world,sound,position,rot,0.75,1,0,nil,nil,true)
     end)
+    if not ok then print("[PurpleVisuals] "..tostring(err).."\n") end
 end
 function V.move(actor,position)
-    if P.Valid(actor) then pcall(function() actor:K2_SetActorLocation(position,false,{},true) end) end
+    if P.Valid(actor) then pcall(function() actor:K2_TeleportTo(position,rot) end) end
 end
 return V

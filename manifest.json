@@ -1,5 +1,5 @@
 {
-  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.3",
+  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.4",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -94,7 +94,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ChatControlFilter.lua",
-      "SHA256": "9b343d0dd10fae7af0eed2d12e4ceb337b9b51a6a4f2884c8d60fa10d5d73bba"
+      "SHA256": "d99c81cfb86f71c8a691467be60f37a402a6009fe468e35e1154ec245bc318f2"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/GambleObjectScope.lua",
@@ -126,11 +126,11 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/HollowPurple.lua",
-      "SHA256": "c5c74a15291984810ce70b3d9e67298fd649b0a1ff13ff2d57d19a5d18bef31b"
+      "SHA256": "b323de7ae0deb45da13ecad711ce7d1ebbda4336b8ccae3c12c95ec3eb1f7769"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/PurpleVisuals.lua",
-      "SHA256": "aae29e0d8612e637da3478a9bcfeee8b35854b168ea163c825e2b8b1c4d7bb0b"
+      "SHA256": "e72dc891a27810bfa6a0ffb6ed1b61910fb03b8dd0f489e5c4e5f5a1f53c8690"
     }
   ],
   "Edition": "public-client-with-remote-host-support"

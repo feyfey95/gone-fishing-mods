@@ -11,6 +11,7 @@ for _,wire in ipairs({"GFMPV2|25c800f0|7","GFMPR2|25c800f0|7|state","GFMPR2|25c8
 end
 assert(not filter:Wire("GFMPR2|25c800f0|7|arbitrary"))
 assert(filter:Wire("GFM Coop: !purplefx 5 2 fly -209 3 80 -1.0000 0.0000 0.0000"))
+assert(filter:Wire("GFM Coop: !purplefx 5 2 fly -209 3 80 -1.0000 0.0000 0.0000 450"))
 assert(filter:Wire("!purple 12") and not filter:Wire("!purple is my favorite"))
 local function widget(text,getter)
  local b={Text=text};if getter then b.Text=nil;b.GetText=function()return {ToString=function()return text end}end end
