@@ -10,7 +10,7 @@ local function setup()
     RegisterKeyBind = function(key, fn) assert(not t.keys[key]); t.keys[key] = fn end
     LoopInGameThreadWithDelay = function(ms, fn) t.loops[#t.loops+1] = fn; return #t.loops end
     FindAllOf = function(name) assert(t.gt); assert(name == "PlayerController"); return t.controllers end
-    GonFishModAPI = {SendLocalChatMessage=function() assert(t.gt) end}
+    GonFishModAPI = {BindGameThreadKey=function(key,fn) RegisterKeyBind(key,function() ExecuteInGameThread(fn) end) end, SendLocalChatMessage=function() assert(t.gt) end}
     t.module = assert(loadfile(source))()({SpeedMultiplier=2, JumpHeightMultiplier=HEIGHT})
     function t.run(fn)
         t.gt = true

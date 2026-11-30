@@ -1,5 +1,5 @@
 {
-  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.5.jeb.1",
+  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.5.jeb.1.lantern.1",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -26,7 +26,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/settings.lua",
-      "SHA256": "c5f354405a431afc194d08db9c86f7488e487324d2c26ce78a21773d2469b3e7"
+      "SHA256": "eec4e8a6bc0a8cc7a250d47b8b5e8453c55ef05a48bb35bd8e043819e75b367d"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Lib/ExtendedBPHooker.dll",
@@ -50,7 +50,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/GonFishModAPI.lua",
-      "SHA256": "cf0eae3cd52fe2d25e6bb9a3a9a0241e51b12d91073e03dc2c2bc568c9166924"
+      "SHA256": "1eac1834155566ddb3aa72e913bcc7b76647ce2f33e88cdcabadb51ba71fe9bd"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/GonFishPlayers.lua",
@@ -62,7 +62,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/main.lua",
-      "SHA256": "82e931ca3493e1c3d82e7c644575e03bd7738a8488bf9702104ce4d058087b85"
+      "SHA256": "290d7789aa7b30e188d348e5b868dc81cea21678e5e9ca7b0e1897eb2ff717bc"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerBridge.lua",
@@ -86,7 +86,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/PlayerMovement.lua",
-      "SHA256": "a516f03bd245f4cafbee6248511d5f8fcdb877ea787f1e2864d760304d65cad0"
+      "SHA256": "377d84fe79edcbc8d4302a82ee3ab78dd226010766e18b75ba5a51d9580c1308"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/RemoteGambling.lua",
@@ -102,7 +102,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/LandmarkTravel.lua",
-      "SHA256": "ecbb3b098e16b8c127ea715433e8b9c5196bdb37382336de896dfaa80805dc0a"
+      "SHA256": "9d2c21ffbc707d49f037d65b8db095765298c194851670b5738a24c1f73fa243"
     },
     {
       "SHA256": "edbba0ae9a5ffd826ff6c5c739e24d2cf2a9538f4d6f2855d05c4213fe4f81ec",
@@ -142,7 +142,15 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ModGuide.lua",
-      "SHA256": "8a916087377ddbcd84ecb80b7ec433d9601af2e10867a545354153699a0ccbd6"
+      "SHA256": "09771475f4cb540660ad8a466c982dd231e92ac5bf90667a65e6d12655dbc58f"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/KeyActions.lua",
+      "SHA256": "15c3da38070400d6f7256f20a58db962fce5cd9def15246357394a4c08f72c0c"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/FloatingLantern.lua",
+      "SHA256": "90e18b430e7453ef92f8e46eca1b4f6572f127f9e3f5713941a5c70f96a6ac76"
     }
   ],
   "Edition": "public-client-with-remote-host-support"

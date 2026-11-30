@@ -87,12 +87,9 @@ return function(config)
         used[key] = true
     end
     local function bind(slot, modifier, record)
-        RegisterKeyBind(Key[config.Keys[slot.id]], {modifier}, function()
-            ExecuteInGameThread(function()
-                local ok, err = pcall(act, slot, record)
-                if not ok then notify("操作失敗：" .. tostring(err)) end
-            end)
-        end)
+        GonFishModAPI.BindGameThreadKey(Key[config.Keys[slot.id]], function()
+            act(slot, record)
+        end, {modifier})
     end
     for _, slot in ipairs(slots) do
         bind(slot, saveMod, true)

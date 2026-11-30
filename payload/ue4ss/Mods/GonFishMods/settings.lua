@@ -1,4 +1,5 @@
 return {
+    FloatingLantern = {enabled=true},
     RoomMenus = {enabled=true},
     NightMusic = {enabled=true},
     HollowPurple = {enabled=true, AllowMembers=true, DebugHits=true},

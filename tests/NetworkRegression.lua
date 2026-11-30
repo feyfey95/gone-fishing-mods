@@ -88,7 +88,7 @@ if arg[3] then
     local getenv=os.getenv
     os.getenv=function(key) if key=="LOCALAPPDATA" then return store end; return getenv(key) end
     Key={F5=5,F6=6,F7=7,F8=8}; ModifierKey={SHIFT=16,CONTROL=17}
-    RegisterKeyBind=function() end
+    GonFishModAPI={BindGameThreadKey=function() end}
     local config=dofile(dir.."/../settings.lua").LandmarkTravel
     within(server,function()
         dofile(dir.."/LandmarkTravel.lua")(config)

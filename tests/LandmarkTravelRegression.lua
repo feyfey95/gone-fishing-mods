@@ -18,7 +18,7 @@ local pawn = {
 local ctx = {Pawn=pawn, IsAuthority=true}
 package.loaded.GonFishPlayers = {Valid=function(o) return o==world end, LocalContext=function() return ctx end}
 os.getenv=function(key) assert(key=="LOCALAPPDATA"); return storage end
-GonFishModAPI={SendLocalChatMessage=function(_, msg) messages[#messages+1]=msg end}
+GonFishModAPI={BindGameThreadKey=function(key,fn,mods) RegisterKeyBind(key,mods,fn) end, SendLocalChatMessage=function(_, msg) messages[#messages+1]=msg end}
 Key={F5=5,F6=6,F7=7,F8=8}
 ModifierKey={SHIFT="S",CONTROL="C"}
 ExecuteInGameThread=function(fn) fn() end

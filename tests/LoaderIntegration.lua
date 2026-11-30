@@ -22,7 +22,7 @@ GonFishModAPI = {
     initialized=true, NativeFeatureCallbacksEnabled=true,
     PinNativeCallbackThread=function() end,
     LoadConfig=function() GonFishModAPI.ModConfig=assert(loadfile(feature_dir.."/settings.lua"))() end,
-    BindGameThreadKey=function(key,fn) RegisterKeyBind(key,fn) end,
+    BindGameThreadKey=function(key,fn,mods) if mods then RegisterKeyBind(key,mods,fn) else RegisterKeyBind(key,fn) end end,
     AddTask=function() end, AddRandomFloatInRangePosthook=function() return true end,
     AddFunctionPrehook=function() return true end, AddFunctionObjectScope=function() return true end,
 }

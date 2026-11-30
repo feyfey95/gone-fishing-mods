@@ -31,14 +31,7 @@ GonFishModAPI.IsLocalFishingClient = function(object)
     return Players.Same(object, Players.LocalFishingClient())
 end
 
-GonFishModAPI.BindGameThreadKey = function(key, callback)
-    RegisterKeyBind(key, function()
-        ExecuteInGameThread(function()
-            local ok, err = pcall(callback)
-            if not ok then print("[GonFishModAPI] key callback failed: " .. tostring(err) .. "\n") end
-        end)
-    end)
-end
+GonFishModAPI.BindGameThreadKey = require("KeyActions")
 
 GonFishModAPI.MySpecialMsgType = 31
 

@@ -395,73 +395,58 @@ return function(config)
 
 
 
-    local function schedule_change(feature)
+    local function toggle(feature)
+        if feature == "speed" then
 
-        ExecuteInGameThread(function()
+            M.SpeedIndex = M.SpeedIndex % #M.SpeedSteps + 1
 
-            local ok, err = pcall(function()
+            M.SpeedMultiplier = M.SpeedSteps[M.SpeedIndex]
 
-                if feature == "speed" then
+            M.SpeedEnabled = M.SpeedMultiplier > 0
 
-                    M.SpeedIndex = M.SpeedIndex % #M.SpeedSteps + 1
+        else
 
-                    M.SpeedMultiplier = M.SpeedSteps[M.SpeedIndex]
+            M.AirJumpEnabled = not M.AirJumpEnabled
 
-                    M.SpeedEnabled = M.SpeedMultiplier > 0
+        end
 
-                else
+        local bridge=GonFishMultiplayer
+        if bridge and bridge.NotifyStateChanged then bridge.NotifyStateChanged()end
+        M.Update()
 
-                    M.AirJumpEnabled = not M.AirJumpEnabled
+        local pending = not M.Current or M.Errors["resolve player"] or M.Errors["update"]
 
-                end
+        if feature == "speed" then
 
-                local bridge=GonFishMultiplayer
-                if bridge and bridge.NotifyStateChanged then bridge.NotifyStateChanged()end
-                M.Update()
+            local state = M.SpeedEnabled and ("ON (" .. tostring(M.SpeedMultiplier) .. "x)") or "OFF"
 
-                local pending = not M.Current or M.Errors["resolve player"] or M.Errors["update"]
+            if M.SpeedEnabled and (pending or M.Errors.speed or not M.Current.SpeedApplied) then
 
-                if feature == "speed" then
+                state = state .. " - waiting for character; check log"
 
-                    local state = M.SpeedEnabled and ("ON (" .. tostring(M.SpeedMultiplier) .. "x)") or "OFF"
+            end
 
-                    if M.SpeedEnabled and (pending or M.Errors.speed or not M.Current.SpeedApplied) then
+            notify("Speed " .. state)
 
-                        state = state .. " - waiting for character; check log"
+        else
 
-                    end
+            local state = M.AirJumpEnabled and
 
-                    notify("Speed " .. state)
+                ("ON (unlimited; height ~" .. tostring(M.JumpHeightMultiplier) .. "x)") or "OFF"
 
-                else
+            if M.AirJumpEnabled and (pending or M.Errors["air jump"] or not M.Current.JumpApplied) then
 
-                    local state = M.AirJumpEnabled and
+                state = state .. " - waiting for character; check log"
 
-                        ("ON (unlimited; height ~" .. tostring(M.JumpHeightMultiplier) .. "x)") or "OFF"
+            end
 
-                    if M.AirJumpEnabled and (pending or M.Errors["air jump"] or not M.Current.JumpApplied) then
+            notify("Air jump " .. state)
 
-                        state = state .. " - waiting for character; check log"
-
-                    end
-
-                    notify("Air jump " .. state)
-
-                end
-
-            end)
-
-            if not ok then log("toggle failed: " .. tostring(err)) end
-
-        end)
-
+        end
     end
 
-
-
-    RegisterKeyBind(Key[config.SpeedHotkey or "SEVEN"], function() schedule_change("speed") end)
-
-    RegisterKeyBind(Key[config.AirJumpHotkey or config.DoubleJumpHotkey or "EIGHT"], function() schedule_change("air jump") end)
+    GonFishModAPI.BindGameThreadKey(Key[config.SpeedHotkey or "SEVEN"], function() toggle("speed") end)
+    GonFishModAPI.BindGameThreadKey(Key[config.AirJumpHotkey or config.DoubleJumpHotkey or "EIGHT"], function() toggle("air jump") end)
 
     M.LoopHandle = LoopInGameThreadWithDelay(tonumber(config.UpdateIntervalMs) or 100, function()
 
