@@ -55,17 +55,38 @@ package.loaded.PurpleVisuals={
 local damage,wire,keys={},{},{}
 local function includes(list,item) for _,o in ipairs(list)do if o==item then return true end end end
 local function target(x,y)
-    return {x=x,y=y,bCanBeDamaged=true,IsA=function()return false end}
+    return {x=x,y=y,bCanBeDamaged=true,IsA=function()return false end,GetFullName=function()return "test target" end}
 end
 local launchX=305
 local near,far,side=target(launchX+80,0),target(launchX+1006,0),target(launchX+500,95)
-local behind,tooFar=target(launchX-95,0),target(launchX+1100,0)
+local behind,tooFar=target(launchX-260,0),target(launchX+1100,0)
+local trollClass={}
+local function troll(x,y)
+    local actor=target(x,y)
+    actor.health=450
+    actor.IsA=function(_,class)return class==trollClass end
+    actor.IsPlayerControlled=function()return false end
+    actor.CapsuleComponent={
+        K2_GetComponentLocation=function()return {X=actor.x,Y=actor.y,Z=140} end,
+        GetScaledCapsuleRadius=function()return 48 end,
+        GetScaledCapsuleHalfHeight=function()return 150 end}
+    return actor
+end
+local closeTroll=troll(launchX-145,0)
+local farTroll=troll(launchX+970,22)
+local offAxis=troll(launchX+700,180)
 local latePlayer=target(launchX+610,0)
 latePlayer.IsA=function()return true end
 local statics={GetTimeSeconds=function()return t end,
+    GetAllActorsOfClass=function(_,w,_,out)
+        assert(w==world)
+        for i,a in ipairs({closeTroll,farTroll,offAxis,ctx.Pawn,protected}) do out[i]=a end
+    end,
     ApplyDamage=function(_,actor,amount,controller,causer)
         assert(amount==300 and controller==peer.Controller and causer==peer.Pawn)
         damage[actor]=(damage[actor] or 0)+1
+        if actor.health then actor.health=actor.health-amount end
+        return amount
     end}
 local sys={SphereOverlapActors=function(_,_,pos,radius,types,_,ignore,out)
     assert(radius==65 and includes(ignore,ctx.Pawn) and includes(ignore,peer.Pawn) and includes(ignore,protected))
@@ -73,12 +94,17 @@ local sys={SphereOverlapActors=function(_,_,pos,radius,types,_,ignore,out)
     for _,actor in ipairs({near,far,side,latePlayer,behind,tooFar}) do
         if (actor.x-pos.X)^2+(actor.y-pos.Y)^2<=radius^2 then out[#out+1]=actor end
     end
+    -- Only the off-axis troll's large TNT sensor overlaps this stock query.
+    out[#out+1]=offAxis
     return #out>0
 end}
-StaticFindObject=function(name)return name:find("GameplayStatics") and statics or sys end
+StaticFindObject=function(name)
+    if name:find("BP_SleepingTroll") then return trollClass end
+    return name:find("GameplayStatics") and statics or sys
+end
 GonFishModAPI={BindGameThreadKey=function(k,fn)keys[k]=fn end}
 GonFishMultiplayer={BroadcastPurple=function(packet)wire[#wire+1]=packet end}
-local config={AllowMembers=false}
+local config={AllowMembers=false,DebugHits=true}
 dofile(src.."/HollowPurple.lua")(config)
 assert(keys[0x47] and not GonFishPurpleCast(peer,1))
 config.AllowMembers=true
@@ -89,16 +115,19 @@ assert(visuals.red.pos.X==x+100 and visuals.blue.pos.Y-visuals.red.pos.Y<gap)
 t=1.36;callbacks[33]();assert(visuals.red.dead and visuals.blue.dead and not visuals.purple.dead)
 t=1.48;callbacks[33]()
 assert(damage[near]==1 and not damage[far] and not visuals.purple.dead)
+assert(closeTroll.health==150 and farTroll.health==450 and offAxis.health==450)
 -- A stalled frame still sweeps the full remaining path and hits the far end.
 t=2.1;callbacks[33]();callbacks[33]()
 assert(visuals.purple.dead and #wire==3 and damage[near]==1 and damage[far]==1)
 assert(not damage[side] and not damage[latePlayer] and not damage[behind] and not damage[tooFar])
+assert(closeTroll.health==150 and farTroll.health==150 and offAxis.health==450)
 assert(#sparks==4 and sparks[1]==launchX+250 and sparks[4]==launchX+1006)
 localCtx={Pawn=pawn(0),IsLocal=true,IsAuthority=false}
 dofile(src.."/HollowPurple.lua")(config)
 GonFishPurpleFX(localCtx,wire[1]);GonFishPurpleFX(localCtx,wire[2])
 t=2.8;callbacks[33]();GonFishPurpleFX(localCtx,wire[3])
 assert(#sparks==8 and damage[near]==1 and damage[far]==1)
+assert(farTroll.health==150 and closeTroll.health==150)
 local bolt={Deactivate=function(self)self.deactivated=true end}
 local purpleAsset={}
 local niagara={SpawnSystemAtLocation=function(_,w,fx,pos,rot,_,destroy,activate)

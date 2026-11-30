@@ -5,6 +5,7 @@ local charge=1.35
 local range=1006
 local speed=1550
 local radius=65
+local muzzleOffset=160
 local sampleStep=32
 local sparkStep=250
 local objectTypes={0,1,2,3,4,5}
@@ -14,7 +15,7 @@ local function aim(pawn)
     local yaw,pitch=math.rad(r.Yaw),math.rad(r.Pitch)
     local dir={X=math.cos(yaw)*math.cos(pitch),Y=math.sin(yaw)*math.cos(pitch),Z=math.sin(pitch)}
     local right={X=-math.sin(yaw),Y=math.cos(yaw),Z=0}
-    local start=add(pawn:K2_GetActorLocation(),dir,160)
+    local start=add(pawn:K2_GetActorLocation(),dir,muzzleOffset)
     start.Z=start.Z+45
     return start,dir,right
 end
@@ -30,13 +31,15 @@ local function ignored(world)
     return result
 end
 return function(config)
-    local statics,system,playerClass
+    local statics,system,playerClass,characterClass,trollClass
     local shots,last,tickets={},{},{}
     local sequence,request=0,0
     local function setup()
         if not P.Valid(statics) then statics=StaticFindObject("/Script/Engine.Default__GameplayStatics") end
         if not P.Valid(system) then system=StaticFindObject("/Script/Engine.Default__KismetSystemLibrary") end
         if not P.Valid(playerClass) then playerClass=StaticFindObject("/Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter.BP_ThirdPersonCharacter_C") end
+        if not P.Valid(characterClass) then characterClass=StaticFindObject("/Script/Engine.Character") end
+        if not P.Valid(trollClass) then trollClass=StaticFindObject("/Game/Troll/BP_SleepingTroll.BP_SleepingTroll_C") end
         return P.Valid(statics) and P.Valid(system)
     end
     local function clear(s)
@@ -65,7 +68,28 @@ return function(config)
         if s.host then
             s.ignore=ignored(s.world)
             s.hit={}
-            s.nextSample=0
+            s.nextSample=-muzzleOffset
+            s.bodies={}
+            s.trollBodies={}
+            s.applied=0
+            s.detailCount=0
+            local excluded={}
+            for _,actor in ipairs(s.ignore) do
+                local id=P.Id(actor)
+                if id then excluded[id]=true end
+            end
+            local characters={}
+            if P.Valid(characterClass) then statics:GetAllActorsOfClass(s.world,characterClass,characters) end
+            for _,actor in ipairs(characters) do
+                local id=P.Id(actor)
+                local capsule=P.Read(actor,"CapsuleComponent")
+                if id and not excluded[id] and P.Valid(capsule) and not actor:IsPlayerControlled()
+                    and not (P.Valid(playerClass) and actor:IsA(playerClass)) then
+                    local troll=P.Valid(trollClass) and actor:IsA(trollClass)
+                    s.bodies[#s.bodies+1]={actor=actor,capsule=capsule,id=id,troll=troll}
+                    if troll then s.trollBodies[id]=true end
+                end
+            end
         end
         s.time=statics:GetTimeSeconds(s.world)
         s.purple=FX.orb(s.world,pos,"purple")
@@ -133,16 +157,58 @@ return function(config)
             GonFishMultiplayer.RequestPurple(ctx,request)
         end
     end)
+    local function damage(s,actor,id,source,troll)
+        if s.hit[id] or (P.Valid(playerClass) and actor:IsA(playerClass)) then return end
+        s.hit[id]=true
+        local before=troll and P.Read(actor,"health")
+        local allowed=P.Read(actor,"bCanBeDamaged")
+        local report=config.DebugHits and (troll or s.detailCount<4)
+        local name=report and actor:GetFullName()
+        local amount=statics:ApplyDamage(actor,300,s.ctx.Controller,s.pawn,nil)
+        if type(amount)=="number" and amount>0 then s.applied=s.applied+1 end
+        if report then
+            local after=troll and P.Read(actor,"health")
+            print(("[HollowPurple] cast=%d target=%s via=%s canDamage=%s returned=%s hp=%s->%s\n")
+                :format(s.id,name,source,tostring(allowed),
+                    tostring(amount),tostring(before or "?"),tostring(after or "?")))
+            s.detailCount=s.detailCount+1
+        end
+    end
     local function damageAt(s,distance)
         local actors={}
         local position=add(s.pos,s.dir,distance)
         if not system:SphereOverlapActors(s.pawn,position,radius,objectTypes,nil,s.ignore,actors) then return end
         for _,actor in ipairs(actors) do
             local id=P.Id(actor)
-            if id and not s.hit[id] and P.Read(actor,"bCanBeDamaged")==true
-                and not (P.Valid(playerClass) and actor:IsA(playerClass)) then
-                s.hit[id]=true
-                statics:ApplyDamage(actor,300,s.ctx.Controller,s.pawn,nil)
+            if id and not s.trollBodies[id] and P.Read(actor,"bCanBeDamaged")~=false then
+                damage(s,actor,id,"overlap",false)
+            end
+        end
+    end
+    -- Test the actual upright character capsule, independent of query channels
+    -- and auxiliary trigger spheres. Minimize distance between both segments.
+    local function sweepBodies(s,from,to)
+        local start=add(s.pos,s.dir,from)
+        local length=to-from
+        for _,body in ipairs(s.bodies) do
+            if not s.hit[body.id] and P.Valid(body.actor) and P.Valid(body.capsule) and not body.actor:IsPlayerControlled() then
+                local center=body.capsule:K2_GetComponentLocation()
+                local bodyRadius=body.capsule:GetScaledCapsuleRadius()
+                local axis=math.max(0,body.capsule:GetScaledCapsuleHalfHeight()-bodyRadius)
+                local x,y,z=start.X-center.X,start.Y-center.Y,start.Z-center.Z
+                local dir=s.dir
+                local function separation(t)
+                    t=math.max(0,math.min(length,t))
+                    local dz=math.max(0,math.abs(z+dir.Z*t)-axis)
+                    return (x+dir.X*t)^2+(y+dir.Y*t)^2+dz^2
+                end
+                local horizontal=dir.X^2+dir.Y^2
+                local xy=x*dir.X+y*dir.Y
+                local best=math.min(separation(-xy-(z-axis)*dir.Z),separation(-xy-(z+axis)*dir.Z))
+                if horizontal>1e-10 then best=math.min(best,separation(-xy/horizontal)) end
+                local gap=math.sqrt(best)-bodyRadius-radius
+                if body.troll then s.trollGap=math.min(s.trollGap or math.huge,gap) end
+                if gap<=0 then damage(s,body.actor,body.id,"capsule",body.troll) end
             end
         end
     end
@@ -164,6 +230,8 @@ return function(config)
         local distance=math.min(range,elapsed*speed)
         local target=add(s.pos,s.dir,distance)
         if s.host then
+            sweepBodies(s,s.previousDistance or -muzzleOffset,distance)
+            s.previousDistance=distance
             while s.nextSample<=distance do
                 damageAt(s,s.nextSample)
                 s.nextSample=s.nextSample+sampleStep
@@ -174,6 +242,10 @@ return function(config)
         if distance>=range then
             if s.host then
                 damageAt(s,range)
+                if config.DebugHits then
+                    print(("[HollowPurple] cast=%d applied=%d nearestTrollGapCm=%s\n"):format(s.id,s.applied,
+                        s.trollGap and string.format("%.0f",s.trollGap) or "none"))
+                end
                 FX.lightning(s.world,target,s.dir)
                 emit(s,"impact",target,s.dir)
             end

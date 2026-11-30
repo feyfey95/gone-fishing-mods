@@ -1,5 +1,5 @@
 {
-  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.2",
+  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.3",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -26,7 +26,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/settings.lua",
-      "SHA256": "8fc46be411e965f4138c07f7b200ab986523cc705d2435a3caf67a07e81a36c8"
+      "SHA256": "90614c2a9c3a19efb9e8e1c65e9448b70118a8ea5d0d0801967b5b1b6fedfb82"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Lib/ExtendedBPHooker.dll",
@@ -126,7 +126,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/HollowPurple.lua",
-      "SHA256": "eb8a9b46985424389234131464409387b2b58a4274eae245e815f43637878552"
+      "SHA256": "c5c74a15291984810ce70b3d9e67298fd649b0a1ff13ff2d57d19a5d18bef31b"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/PurpleVisuals.lua",

@@ -1,6 +1,6 @@
 return {
     NightMusic = {enabled=true},
-    HollowPurple = {enabled=true, AllowMembers=true},
+    HollowPurple = {enabled=true, AllowMembers=true, DebugHits=true},
     BoatSpawn = {enabled=true, AllowMembers=true, MaxBoats=8},
     BoatSpeed = {enabled=true, AllowMembers=true},
     LandmarkTravel = {
