@@ -107,6 +107,28 @@ if arg[3] then
         within(clients[id],function() assert(clients[id].bridge.RequestLandmark(slot,record)) end)
     end
     assert(not clients[2].bridge.Ack)
+    local casts,receipts=0,{}
+    local chargePacket="!purplefx 1 2 charge 0 0 0 1.0000 0.0000 0.0000"
+    GonFishPurpleCast=function(ctx,ticket)
+        assert(active==server and ctx.PlayerId==2 and ticket==91)
+        casts=casts+1
+        server.bridge.BroadcastPurple(chargePacket)
+        return true
+    end
+    GonFishPurpleFX=function(ctx,packet)
+        assert(active~=server and ctx.IsLocal and packet==chargePacket)
+        receipts[ctx.PlayerId]=(receipts[ctx.PlayerId] or 0)+1
+    end
+    within(clients[2],function()
+        clients[2].bridge.RequestPurple(require("GonFishPlayers").LocalContext(),91)
+    end)
+    assert(casts==1 and receipts[2]==1 and receipts[3]==1)
+    within(server,function()
+        assert(not server.bridge.ReceiveServer(server.players[2].chat,"!purple 91 player=3"))
+    end)
+    GonFishPurpleCast=nil
+    GonFishPurpleFX=nil
+    host_print("Member cast reaches host and both peers receive the authoritative visual cue PASS")
     tick(clients[2]);tick(clients[3])
     request(2,"cabin",true)
     request(3,"cabin",false)

@@ -31,6 +31,7 @@ run(root / "tests/NetworkRegression.lua", src)
 for scenario in ["stale", "idle", "restart", "probe_loss", "write_rejected", "quiet", "legacy", "two_peers"]:
     run(root / "tests/NetworkRecoveryRegression.lua", src, scenario)
 run(root / "tests/PublicEditionRegression.lua", src)
+run(root / "tests/NightPurpleRegression.lua", src)
 with tempfile.TemporaryDirectory(prefix="gfm-landmarks-") as store:
     (Path(store) / "GONEfishing/Saved").mkdir(parents=True)
     run(root / "tests/LandmarkTravelRegression.lua", src, store)

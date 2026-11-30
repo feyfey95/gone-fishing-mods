@@ -1,5 +1,5 @@
 {
-  "Version": "0.8-ack-recovery-beta+landmarks.boats.spawn.1",
+  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.1",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -26,7 +26,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/settings.lua",
-      "SHA256": "1d7ec400a92906d37c93d2e623b4a9d82afc15bd267800e3fd3b0ea8fbbda509"
+      "SHA256": "8fc46be411e965f4138c07f7b200ab986523cc705d2435a3caf67a07e81a36c8"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Lib/ExtendedBPHooker.dll",
@@ -62,11 +62,11 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/main.lua",
-      "SHA256": "29a5965aec3c21ed8177ac1cd4679e39a4bd2598d69ac47a71fa36b2a83dd110"
+      "SHA256": "a5081e5e669da3dd06348e76a82239a932f340b5ab46fba8a030cf82c2b8690a"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerBridge.lua",
-      "SHA256": "34f0ef0634bc1ef2781889692c0f25a3c7aac4afd0ede7b24819770d1aecc400"
+      "SHA256": "c3b10c9f48d981327659281e9459f25439e937a6b83e763a7292e91d042cb057"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerDiscovery.lua",
@@ -94,7 +94,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ChatControlFilter.lua",
-      "SHA256": "ded3bc54f9a3b1284077fe67fb3f5627e08c6987983ecbab3b71ec3fd248c7e3"
+      "SHA256": "9b343d0dd10fae7af0eed2d12e4ceb337b9b51a6a4f2884c8d60fa10d5d73bba"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/GambleObjectScope.lua",
@@ -111,6 +111,26 @@
     {
       "SHA256": "0f6ab6e3456e88a46e6bec8db11e5d6c4267536f4ef9aacbf228b24df7e35848",
       "Path": "ue4ss/Mods/GonFishMods/Scripts/BoatSpawn.lua"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Lib/NightMusic.dll",
+      "SHA256": "2eca18ce2270e80c124dac2735de3b2b6ae693faf98337c9f22560cdf1f87247"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Lib/Night.wav",
+      "SHA256": "4b9fdd1e46cb7a782b5750d8077e23faac7e01ccbead588e0b21396f97d597db"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/NightMusic.lua",
+      "SHA256": "29cfad12c5536542376ce4faa30a54992ef1297a0924fe7a5a7d8829adf755c5"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/HollowPurple.lua",
+      "SHA256": "c0321d6f25e8842901af7d41c7f3e98b59674850139f7237c199e96f815831a1"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/PurpleVisuals.lua",
+      "SHA256": "c8b0bb6528c607eafd001d3fc1e978a772633e161286cb50b31636c7d743fb25"
     }
   ],
   "Edition": "public-client-with-remote-host-support"

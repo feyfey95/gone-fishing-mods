@@ -4,6 +4,12 @@ function Filter.New(P,Codec)return setmetatable({P=P,Codec=Codec,Pending={},Coun
 function Filter:Wire(text)
     if type(text)~="string" or #text>512 then return false end
     text=text:gsub("<[^>]*>","")
+    local command=text:match("^GFM Coop:%s*(!purple.*)$") or text
+    if #command<=160 then
+        if command:match("^!purple %d+$") then return true end
+        local stage=command:match("^!purplefx %d+ %d+ (%a+) %-?%d+ %-?%d+ %-?%d+ %-?%d+%.%d+ %-?%d+%.%d+ %-?%d+%.%d+$")
+        if stage=="charge" or stage=="fly" or stage=="impact" then return true end
+    end
     text=text:match("^GFM Coop:%s*(GFMP.*)$") or text
     if #text>160 then return false end
     return self.Codec.Decode(text)~=nil

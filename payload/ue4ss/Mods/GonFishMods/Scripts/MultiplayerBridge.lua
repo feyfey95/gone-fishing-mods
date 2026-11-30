@@ -87,6 +87,14 @@ return function(config)
             send_server(ctx, "!boatspeed "..tostring(ticket))
         end
     end
+    function M.RequestPurple(ctx,ticket)
+        if ctx.IsLocal and not ctx.IsAuthority and P.StillControls(ctx) then send_server(ctx,"!purple "..tostring(ticket)) end
+    end
+    function M.BroadcastPurple(packet)
+        for _,ctx in ipairs(P.Contexts()) do
+            if ctx.IsAuthority and not ctx.IsLocal then send_client(ctx,packet) end
+        end
+    end
     local function new_session(ctx,key)
         M.LandmarkNumber=0
         M.Driver:Reset();M.Sequence=0;M.Pending={};M.LastState=nil;M.Ack=nil;M.Attempts=0;M.Ready=false
@@ -125,6 +133,12 @@ return function(config)
     end
     function M.ReceiveServer(component,message)
         P.AssertGameThread()
+        if type(message)=="string" and message:sub(1,8)=="!purple " then
+            local ticket=message:match("^!purple (%d+)$")
+            if not ticket or #ticket>15 or not GonFishPurpleCast then return false end
+            local sender=for_chat(component)
+            return sender and sender.IsAuthority and not sender.IsLocal and GonFishPurpleCast(sender,tonumber(ticket)) or false
+        end
         if type(message)=="string" and message:sub(1,11)=="!spawnboat " then
             local ticket=message:match("^!spawnboat (%d+)$")
             if not ticket or #ticket>15 or not GonFishBoatSpawn then return false end
@@ -220,6 +234,15 @@ return function(config)
     end
     function M.ReceiveClient(component,message)
         P.AssertGameThread()
+        if type(message)=="string" and #message<=160 and message:sub(1,10)=="!purplefx " then
+            if not GonFishPurpleFX then return false end
+            for _,c in ipairs(P.Contexts()) do
+                if c.IsLocal and not c.IsAuthority and P.Same(P.Read(c.Controller,"MultiplayerChat_C"),component) then
+                    GonFishPurpleFX(c,message);return true
+                end
+            end
+            return false
+        end
         local ctx=for_chat(component)
         if not ctx or not ctx.IsLocal or ctx.IsAuthority or M.IsHost or type(message)~="string" or #message>160 then return false end
         local _,legacy=message:match("^GFMPH1|(%x%x%x%x%x%x%x%x)|(%x%x%x%x%x%x%x%x)$")
@@ -395,7 +418,8 @@ return function(config)
             local component=value(self);local message=text(body)
             if not message or not (message:match("^GFMP") or
                 (receiver==M.ReceiveServer and (message:sub(1,10)=="!landmark " or message:sub(1,11)=="!boatspeed "
-                    or message:sub(1,11)=="!spawnboat "))) then return end
+                    or message:sub(1,11)=="!spawnboat " or message:sub(1,8)=="!purple "))
+                or (receiver==M.ReceiveClient and message:sub(1,10)=="!purplefx ")) then return end
             local function run()
                 local ok,err=pcall(receiver,component,message)
                 if not ok then log("message rejected: "..tostring(err))end
