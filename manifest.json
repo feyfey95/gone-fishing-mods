@@ -1,5 +1,5 @@
 {
-  "Version": "0.8-ack-recovery-beta",
+  "Version": "0.8-ack-recovery-beta+landmarks.1",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -26,7 +26,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/settings.lua",
-      "SHA256": "464e9cc1011ceb1cb74bdb165d3f77d88d0c9e8ba634caa11ca8aba7073428dd"
+      "SHA256": "ac0aa6fd5dcba3ecc3b617277acefed563ff91f6aa92e69ce0194e3d900500e5"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Lib/ExtendedBPHooker.dll",
@@ -62,11 +62,11 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/main.lua",
-      "SHA256": "7c59dfd2d26e10a34532cf30ec133d6a3120e0ba55bf2e24c3f55efad7432969"
+      "SHA256": "3939af9b713803d3189ebc67ec7d2d7a4c4992f568d5fe73176021d153455643"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerBridge.lua",
-      "SHA256": "db3a6a2af10ac7d78a21032223e621b2117a6a90e4fab877a336b535abe97761"
+      "SHA256": "61c3f8eab2f7ef2081aaaa9a7e40c47443ab2207f92c11b1574b77bea78909f8"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerDiscovery.lua",
@@ -99,6 +99,10 @@
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/GambleObjectScope.lua",
       "SHA256": "8bb42346af2bfa2eb29d057cff18c6ca1fde906023912117a59c3e2afc31fb78"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/LandmarkTravel.lua",
+      "SHA256": "ecbb3b098e16b8c127ea715433e8b9c5196bdb37382336de896dfaa80805dc0a"
     }
   ],
   "Edition": "public-client-with-remote-host-support"

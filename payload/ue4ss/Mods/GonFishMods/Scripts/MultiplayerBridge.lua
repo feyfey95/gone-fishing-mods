@@ -83,6 +83,7 @@ return function(config)
         if P.Valid(chat)then chat["MC_Enter Text"](chat,0,FText(message),FName("GFM Coop"),color,0)end
     end
     local function new_session(ctx,key)
+        M.LandmarkNumber=0
         M.Driver:Reset();M.Sequence=0;M.Pending={};M.LastState=nil;M.Ack=nil;M.Attempts=0;M.Ready=false
         M.LastHello=nil;M.LastPacket=nil;M.Replies={};M.Hellos={};M.VersionMismatch=false;M.VersionWarning=false;M.Probe=nil;M.LastProbeAt=nil;M.ProbeReplies={}
         M.ContextKey=key;M.IsHost=ctx.IsAuthority;M.LastAckAt=nil;M.HadAck=false;generation=generation+1
@@ -100,6 +101,15 @@ return function(config)
             log("client waiting for matching host mod")
         end
     end
+    -- Use an explicit, visible room command. Only the server reads or applies positions.
+    function M.RequestLandmark(slot, record)
+        local ctx=local_context()
+        if not ctx or ctx.IsAuthority or not M.Ready or not M.Ack or not M.Challenge then return false end
+        M.LandmarkNumber=(M.LandmarkNumber or 0)+1
+        local request=table.concat({"!landmark",M.Nonce,M.Challenge,tostring(M.LandmarkNumber),record and "save" or "go",slot}," ")
+        send_server(ctx,request)
+        return true
+    end
     local function ack(ctx,sequence,targets)
         send_client(ctx,string.format("GFMPA2|%s|%d|%.3f|%.3f|%.3f",M.Nonce,sequence,targets.Speed,targets.JumpZ,targets.Crouch or 0))
     end
@@ -108,13 +118,32 @@ return function(config)
         local ctx=for_chat(component)
         if not ctx or not ctx.IsAuthority or not M.IsHost or not M.Session then return false end
         if type(message)~="string" or #message>160 then return false end
+        if message:sub(1,10)=="!landmark " then
+            local nonce,challenge,number,action,slot=message:match("^!landmark (%x+) (%x+) (%d+) (%a+) (%a+)$")
+            local hello=M.Hellos[ctx.Key]
+            local peer=M.Session.Peers[ctx.Key]
+            local seq=tonumber(number)
+            if nonce~=M.Nonce or not hello or challenge~=hello.Challenge or not peer
+                or not P.Same(peer.Controller,ctx.Controller) or not P.StillControls(ctx) or ctx.IsLocal
+                or not seq or seq>2147483647 or seq<=(hello.LandmarkNumber or 0) then return false end
+            hello.LandmarkNumber=seq
+            local now=os.time()
+            if hello.LastLandmark~=now then hello.LastLandmark=now;hello.LandmarkCount=0 end
+            hello.LandmarkCount=hello.LandmarkCount+1
+            if hello.LandmarkCount>4 then return false,"landmark rate" end
+            local result="房主尚未開啟地標功能"
+            if GonFishLandmarkRequest then result=GonFishLandmarkRequest(ctx,action,slot) end
+            if result then send_client(ctx,"[地標] "..result);return true end
+            return false
+        end
         local challenge=message:match("^GFMPQ1|(%x%x%x%x%x%x%x%x)$")
         if challenge then
             local previous=M.Hellos[ctx.Key]
             local now=os.time()
             if previous and now-previous.Time<1 then return false,"hello rate"end
             if not previous or previous.Challenge~=challenge then M.Session:Disconnect(ctx.Controller);M.Replies[ctx.Key]=nil end
-            M.Hellos[ctx.Key]={Challenge=challenge,Time=now}
+            if previous and previous.Challenge==challenge then previous.Time=now
+            else M.Hellos[ctx.Key]={Challenge=challenge,Time=now} end
             send_client(ctx,"GFMPH2|"..M.Nonce.."|"..challenge.."|0.8");return true
         end
         local probe_nonce,probe_seq=message:match("^GFMPV2|(%x%x%x%x%x%x%x%x)|(%d+)$")
@@ -336,7 +365,8 @@ return function(config)
     local function hook(receiver)
         return function(self,_,body)
             local component=value(self);local message=text(body)
-            if not message or not message:match("^GFMP")then return end
+            if not message or not (message:match("^GFMP") or
+                (receiver==M.ReceiveServer and message:sub(1,10)=="!landmark ")) then return end
             local function run()
                 local ok,err=pcall(receiver,component,message)
                 if not ok then log("message rejected: "..tostring(err))end

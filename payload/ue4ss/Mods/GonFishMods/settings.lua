@@ -1,4 +1,9 @@
 return {
+    LandmarkTravel = {
+        enabled=true, AllowMembers=true, AllowMemberRecording=true,
+        SaveModifier="SHIFT", TravelModifier="CONTROL",
+        Keys={cabin="F5", jeb="F6", fishing="F7", casino="F8"},
+    },
     ForceEnablePerks = {enabled=true},
     FasterBeerDrinking = {enabled=true},
     PlayerMovement = {

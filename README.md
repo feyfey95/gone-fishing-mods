@@ -15,6 +15,19 @@
 
 ## 功能
 
+單人或私人合作房間均可使用。房主和成員都安裝此地標版，進圖並等待 Multiplayer sync connected。各地圖第一次使用時，站到想返回的位置記錄，例如小屋門口、杰布攤位旁、最深釣點的下竿位置、賭場入口。地標名稱是自訂標記，遊戲不會自動定位或測量水深。
+
+| 地點 | 儲存目前站位 | 返回地點 |
+|---|---|---|
+| 小屋 | Shift + F5 | Ctrl + F5 |
+| 杰布商店 | Shift + F6 | Ctrl + F6 |
+| 最深釣點 | Shift + F7 | Ctrl + F7 |
+| 賭場 | Shift + F8 | Ctrl + F8 |
+
+每張地圖分別記錄四點。再次儲存會更新該地點，下次進遊戲仍可使用。座標檔位於 `%LOCALAPPDATA%\GONEfishing\Saved\GonFishLandmarks.tsv`。在 `settings.lua` 的 `LandmarkTravel` 區塊可改快捷鍵或關閉功能。變更快捷鍵後完整重開遊戲。
+
+合作模式以房主電腦上的四個地標為準，全房共用。成員按鍵後透過房內聊天送出請求；房主從該連線的角色取得站位或執行傳送，再由遊戲同步位置。房主設定 `AllowMemberRecording=false` 可保留成員傳送、將地標更新限於房主；`AllowMembers=false` 可關閉成員操作。
+
 | 功能 | 操作 |
 |---|---|
 | 跑速 | 數字列 7：OFF → 3x → 5x → OFF |

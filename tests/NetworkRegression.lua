@@ -64,7 +64,7 @@ end
 local function node(host,id)
     local n={host=host,id=id,controllers={},players={},hooks={},logs={},move={SpeedEnabled=false,SpeedMultiplier=0,AirJumpEnabled=false},
         gamble={do_max_win=false},fish={LuckFactor=5,LuckMult=1,ForceEnableHotsport=false}}
-    n.world=obj(n,{})
+    n.world=obj(n,{}, {GetFullName=function() return "World /Game/Lake.Lake" end})
     return n
 end
 local function add(n,id,local_player,speed)
@@ -81,6 +81,45 @@ local function tick(n)within(n,n.bridge.Tick)end
 tick(server);tick(clients[2]);tick(clients[3])
 assert(server.bridge.IsHost and clients[2].bridge.Ready and clients[3].bridge.Ready)
 host_print("actual bridge hooks and verified RPC argument shape handshake for two clients PASS")
+if arg[3] then
+    local store=arg[3]
+    local getenv=os.getenv
+    os.getenv=function(key) if key=="LOCALAPPDATA" then return store end; return getenv(key) end
+    Key={F5=5,F6=6,F7=7,F8=8}; ModifierKey={SHIFT=16,CONTROL=17}
+    RegisterKeyBind=function() end
+    local config=dofile(dir.."/../settings.lua").LandmarkTravel
+    within(server,function()
+        dofile(dir.."/LandmarkTravel.lua")(config)
+        for i=1,3 do
+            local state=server.players[i].pd
+            state.pos={X=i*10,Y=2,Z=3}
+            state.K2_GetActorLocation=function() return state.pos end
+            state.K2_GetActorRotation=function() return {Yaw=45} end
+            state.K2_TeleportTo=function(_,dest)
+                state.pos=dest; state.moves=(state.moves or 0)+1; return true
+            end
+            state.ForceNetUpdate=function() state.net=true end
+        end
+    end)
+    local function request(id,slot,record)
+        within(clients[id],function() assert(clients[id].bridge.RequestLandmark(slot,record)) end)
+    end
+    assert(not clients[2].bridge.Ack)
+    tick(clients[2]);tick(clients[3])
+    request(2,"cabin",true)
+    request(3,"cabin",false)
+    local member=server.players[3].pd
+    assert(member.pos.X==20 and member.moves==1 and member.net)
+    assert(not server.players[1].pd.moves and not server.players[2].pd.moves)
+    local packet="!landmark "..server.bridge.Nonce.." "..clients[3].bridge.Challenge.." 1 go cabin"
+    within(server,function() assert(not server.bridge.ReceiveServer(server.players[3].chat,packet)) end)
+    assert(member.moves==1)
+    config.AllowMembers=false; request(3,"cabin",false); assert(member.moves==1)
+    config.AllowMembers=true; config.AllowMemberRecording=false
+    request(3,"casino",true);request(2,"casino",false);assert(not server.players[2].pd.moves)
+    GonFishLandmarkRequest=nil;os.getenv=getenv
+    host_print("Server records sender position, teleports only the requesting pawn, queues replication and enforces host permissions PASS")
+end
 clients[2].move.SpeedEnabled=true;clients[2].move.SpeedMultiplier=5;clients[2].move.AirJumpEnabled=true;clients[2].gamble.do_max_win=true
 clients[3].move.SpeedEnabled=true;clients[3].move.SpeedMultiplier=3
 tick(clients[2]);tick(clients[3]);tick(server)

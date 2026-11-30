@@ -7,9 +7,15 @@ RegisterHook=function()end
 local loaded, keys, loops, cancelled = {}, {}, {}, {}
 print = function() end
 Key = {ONE=0x31,TWO=0x32,SEVEN=0x37,EIGHT=0x38,F1=0x70}
+Key.F5, Key.F6, Key.F7, Key.F8 = 116, 117, 118, 119
+ModifierKey = {SHIFT=16, CONTROL=17}
 IsInGameThread = function() return true end
 ExecuteInGameThread = function(fn) fn() end
-RegisterKeyBind = function(key,fn) assert(not keys[key], "duplicate key"); keys[key]=fn end
+RegisterKeyBind = function(key,mods,fn)
+    local id = fn and (key .. ":" .. mods[1]) or key
+    assert(not keys[id], "duplicate key")
+    keys[id] = fn or mods
+end
 LoopInGameThreadWithDelay = function(delay,fn) loops[#loops+1]={delay=delay,fn=fn}; return #loops end
 CancelDelayedAction = function(handle) cancelled[handle]=true end
 GonFishModAPI = {
@@ -42,6 +48,7 @@ assert(GonFishModAPI.ModConfig.MultiplayerBridge.enabled)
 assert(GonFishModAPI.ModConfig.PlayerMovement.JumpHeightMultiplier==1)
 assert(table.concat(GonFishModAPI.ModConfig.PlayerMovement.SpeedSteps,",")=="0,3,5")
 assert(loaded.MultiplayerBridge and loaded.RemoteGambling)
+assert(keys["116:16"] and keys["119:17"], "landmark bindings missing")
 assert(GonFishModAPI.ModConfig.CustomFishingCursor==nil)
 assert(GonFishModAPI.ModConfig.MultiplayerBridge.AllowRemoteMaxWin==true)
 host_print("public loader loads retained features, binds 7/8 and leaves F1 unbound PASS")
