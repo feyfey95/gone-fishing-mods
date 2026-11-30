@@ -4,6 +4,9 @@ function Filter.New(P,Codec)return setmetatable({P=P,Codec=Codec,Pending={},Coun
 function Filter:Wire(text)
     if type(text)~="string" or #text>512 then return false end
     text=text:gsub("<[^>]*>","")
+    local item=text:match("^GFM Coop:%s*!jebbuy %x%x%x%x%x%x%x%x %x%x%x%x%x%x%x%x %d+ (%a+)$")
+        or text:match("^!jebbuy %x%x%x%x%x%x%x%x %x%x%x%x%x%x%x%x %d+ (%a+)$")
+    if item=="musket" or item=="heart" then return true end
     local command=text:match("^GFM Coop:%s*(!purple.*)$") or text
     if #command<=160 then
         if command:match("^!purple %d+$") then return true end

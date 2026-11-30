@@ -1,4 +1,5 @@
 return {
+    RoomMenus = {enabled=true},
     NightMusic = {enabled=true},
     HollowPurple = {enabled=true, AllowMembers=true, DebugHits=true},
     BoatSpawn = {enabled=true, AllowMembers=true, MaxBoats=8},

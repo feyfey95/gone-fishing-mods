@@ -1,5 +1,5 @@
 {
-  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.5",
+  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.5.jeb.1",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -26,7 +26,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/settings.lua",
-      "SHA256": "90614c2a9c3a19efb9e8e1c65e9448b70118a8ea5d0d0801967b5b1b6fedfb82"
+      "SHA256": "c5f354405a431afc194d08db9c86f7488e487324d2c26ce78a21773d2469b3e7"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Lib/ExtendedBPHooker.dll",
@@ -62,11 +62,11 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/main.lua",
-      "SHA256": "a5081e5e669da3dd06348e76a82239a932f340b5ab46fba8a030cf82c2b8690a"
+      "SHA256": "82e931ca3493e1c3d82e7c644575e03bd7738a8488bf9702104ce4d058087b85"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerBridge.lua",
-      "SHA256": "c3b10c9f48d981327659281e9459f25439e937a6b83e763a7292e91d042cb057"
+      "SHA256": "5ecd7932851c5360d44b09e824e641a507f51f606e1d7dfcbeb87de8ea7386a8"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerDiscovery.lua",
@@ -94,7 +94,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ChatControlFilter.lua",
-      "SHA256": "d99c81cfb86f71c8a691467be60f37a402a6009fe468e35e1154ec245bc318f2"
+      "SHA256": "ce4fe419defa554e78d3ba48dd66fe26bda890569a4646f0dced21c23f03edd5"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/GambleObjectScope.lua",
@@ -131,6 +131,18 @@
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/PurpleVisuals.lua",
       "SHA256": "e72dc891a27810bfa6a0ffb6ed1b61910fb03b8dd0f489e5c4e5f5a1f53c8690"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/JebShop.lua",
+      "SHA256": "0d9ae0e949f833294ebed6d306363e4d9df9a1b2750419e156edcb3a0b9aeaba"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/RoomMenus.lua",
+      "SHA256": "31c364d54041ff9f5808682f41dc79596354b58821baa456a47beb2c6b6df68a"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/ModGuide.lua",
+      "SHA256": "8a916087377ddbcd84ecb80b7ec433d9601af2e10867a545354153699a0ccbd6"
     }
   ],
   "Edition": "public-client-with-remote-host-support"

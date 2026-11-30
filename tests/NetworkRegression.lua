@@ -130,6 +130,25 @@ if arg[3] then
     GonFishPurpleFX=nil
     host_print("Member cast reaches host and both peers receive the authoritative visual cue PASS")
     tick(clients[2]);tick(clients[3])
+    local purchases={}
+    GonFishJebPurchase=function(ctx,item)
+        assert(active==server and not ctx.IsLocal)
+        purchases[#purchases+1]=ctx.PlayerId..":"..item
+        return "OK"
+    end
+    for id,item in ipairs({"musket","heart"}) do
+        local client=clients[id+1]
+        within(client,function() assert(client.bridge.RequestJebItem(require("GonFishPlayers").LocalContext(),item)) end)
+    end
+    within(server,function()
+        local prefix="!jebbuy "..server.bridge.Nonce.." "..clients[2].bridge.Challenge
+        assert(not server.bridge.ReceiveServer(server.players[2].chat,prefix.." 1 musket"))
+        assert(not server.bridge.ReceiveServer(server.players[3].chat,prefix.." 2 heart"))
+        assert(not server.bridge.ReceiveServer(server.players[2].chat,prefix.." 2 heart 1"))
+    end)
+    assert(table.concat(purchases,",")=="2:musket,3:heart")
+    GonFishJebPurchase=nil
+    host_print("Two members buy separately, duplicated requests, wrong sender and injected prices rejected PASS")
     request(2,"cabin",true)
     request(3,"cabin",false)
     local member=server.players[3].pd

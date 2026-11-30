@@ -128,6 +128,12 @@ return function(config)
         send_server(ctx,"!spawnboat "..tostring(ticket))
         return true
     end
+    function M.RequestJebItem(ctx,item)
+        if not ctx.IsLocal or ctx.IsAuthority or not P.StillControls(ctx) or not M.Ready or not M.Ack or not M.Challenge then return false end
+        M.JebNumber=(M.JebNumber or 0)+1
+        send_server(ctx,table.concat({"!jebbuy",M.Nonce,M.Challenge,tostring(M.JebNumber),item}," "))
+        return true
+    end
     local function ack(ctx,sequence,targets)
         send_client(ctx,string.format("GFMPA2|%s|%d|%.3f|%.3f|%.3f",M.Nonce,sequence,targets.Speed,targets.JumpZ,targets.Crouch or 0))
     end
@@ -160,6 +166,18 @@ return function(config)
         local ctx=for_chat(component)
         if not ctx or not ctx.IsAuthority or not M.IsHost or not M.Session then return false end
         if type(message)~="string" or #message>160 then return false end
+        if message:sub(1,8)=="!jebbuy " then
+            local nonce,challenge,number,item=message:match("^!jebbuy (%x+) (%x+) (%d+) (%a+)$")
+            local seq=tonumber(number)
+            local hello,peer=M.Hellos[ctx.Key],M.Session.Peers[ctx.Key]
+            if (item~="heart" and item~="musket") or nonce~=M.Nonce or not hello or hello.Challenge~=challenge
+                or not peer or not P.Same(peer.Controller,ctx.Controller) or not P.StillControls(ctx) or ctx.IsLocal
+                or not seq or seq>2147483647 or seq<=(hello.JebNumber or 0) then return false end
+            hello.JebNumber=seq
+            local result=GonFishJebPurchase and GonFishJebPurchase(ctx,item) or "房主未啟用固定商品"
+            send_client(ctx,"[杰布] "..result)
+            return true
+        end
         if message:sub(1,10)=="!landmark " then
             local nonce,challenge,number,action,slot=message:match("^!landmark (%x+) (%x+) (%d+) (%a+) (%a+)$")
             local hello=M.Hellos[ctx.Key]
@@ -418,7 +436,7 @@ return function(config)
             local component=value(self);local message=text(body)
             if not message or not (message:match("^GFMP") or
                 (receiver==M.ReceiveServer and (message:sub(1,10)=="!landmark " or message:sub(1,11)=="!boatspeed "
-                    or message:sub(1,11)=="!spawnboat " or message:sub(1,8)=="!purple "))
+                    or message:sub(1,11)=="!spawnboat " or message:sub(1,8)=="!purple " or message:sub(1,8)=="!jebbuy "))
                 or (receiver==M.ReceiveClient and message:sub(1,10)=="!purplefx ")) then return end
             local function run()
                 local ok,err=pcall(receiver,component,message)

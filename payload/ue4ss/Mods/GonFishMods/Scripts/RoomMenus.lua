@@ -1,0 +1,166 @@
+local P = require("GonFishPlayers")
+local Shop = require("JebShop")
+local guideText = require("ModGuide")
+
+local function widget(menu, name)
+    local class = StaticFindObject("/Script/UMG."..name)
+    assert(P.Valid(class), "missing UMG "..name)
+    local outer = P.Read(menu,"WidgetTree")
+    local w = StaticConstructObject(class, P.Valid(outer) and outer or menu)
+    assert(P.Valid(w), "could not construct "..name)
+    return w
+end
+
+local function label(menu, value)
+    local w = widget(menu,"TextBlock")
+    w:SetText(FText(value))
+    return w
+end
+
+local function control(menu, value)
+    local w = widget(menu,"CheckBox")
+    w:AddChild(label(menu,value))
+    return w
+end
+
+local function buy(ctx, id)
+    local message
+    if ctx.IsAuthority then
+        message = GonFishJebPurchase(ctx,id)
+    elseif GonFishMultiplayer and GonFishMultiplayer.RequestJebItem(ctx,id) then
+        return
+    else message = "請等待連上已安裝此版的房主" end
+    GonFishModAPI.SendLocalChatMessage("杰布",message,{R=1,G=0.83,B=0.45,A=1})
+end
+
+local function shopControls(menu, parent)
+    local group = widget(menu,"VerticalBox")
+    local buttons = {}
+    for _, item in ipairs(Shop.Items) do
+        local button = control(menu,"購買"..item.name.."　"..item.price.." 金幣")
+        group:AddChild(button)
+        buttons[item.id] = button
+    end
+    assert(P.Valid(parent:AddChild(group)), "shop list rejected offers")
+    return {group=group, update=function(ctx)
+        for id, button in pairs(buttons) do
+            if button:IsChecked() then
+                button:SetIsChecked(false)
+                buy(ctx,id)
+            end
+        end
+    end}
+end
+
+local function canvas(menu)
+    local class = StaticFindObject("/Script/UMG.CanvasPanel")
+    local tree = P.Read(menu,"WidgetTree")
+    local root = P.Read(tree,"RootWidget")
+    if P.Valid(root) and root:IsA(class) then return root end
+    local current, result = P.Read(menu,"Resume"), nil
+    while P.Valid(current) do
+        if current:IsA(class) then result = current end
+        current = current:GetParent()
+    end
+    return result
+end
+
+local function guide(menu, parent)
+    local group = widget(menu,"Border")
+    group:SetBrushColor({R=0.025,G=0.035,B=0.048,A=0.96})
+    local box = widget(menu,"VerticalBox")
+    group:AddChild(box)
+    local toggle = control(menu,"MOD 操作一覽")
+    box:AddChild(toggle)
+    local area = widget(menu,"SizeBox")
+    area:SetWidthOverride(440)
+    area:SetHeightOverride(300)
+    local scroll = widget(menu,"ScrollBox")
+    local text = label(menu,guideText(GonFishModAPI.ModConfig))
+    text:SetAutoWrapText(true)
+    scroll:AddChild(text)
+    area:AddChild(scroll)
+    box:AddChild(area)
+    area:SetVisibility(1)
+    local slot = parent:AddChildToCanvas(group)
+    local ok, err = pcall(function()
+        slot:SetAnchors({Minimum={X=1,Y=0},Maximum={X=1,Y=0}})
+        slot:SetAlignment({X=1,Y=0})
+        slot:SetPosition({X=-20,Y=16})
+        slot:SetAutoSize(true)
+        slot:SetZOrder(50)
+    end)
+    if not ok then group:RemoveFromParent(); error(err) end
+    local expanded = false
+    return {group=group, update=function()
+        local checked = toggle:IsChecked()
+        if checked ~= expanded then
+            area:SetVisibility(checked and 0 or 1)
+            expanded = checked
+        end
+    end}
+end
+
+local function visible(menu, controller)
+    return P.Valid(menu) and menu:IsInViewport() and menu:IsVisible()
+        and P.Same(menu:GetOwningPlayer(),controller)
+end
+
+return function()
+    GonFishJebPurchase = function(ctx,id)
+        local ok, message = pcall(Shop.Buy,ctx,id)
+        if ok then return message end
+        print("[JebShop] "..tostring(message).."\n")
+        return "交易處理失敗，請查看房主的 UE4SS.log"
+    end
+    local menus = {
+        {field="EscMenu", class="WB_EscMenu_C", parent=canvas, build=guide},
+        {field="Shop", class="WB_Shop_C", parent=function(menu)
+            if Shop.IsJeb(P.Read(menu,"Trader")) then return P.Read(menu,"SB_Items") end
+        end, build=shopControls},
+    }
+    local controller, ticks = nil, 0
+    local function refresh(entry, ctx, discover)
+        local menu = entry.menu
+        if not visible(menu,ctx.Controller) then
+            menu = P.Read(ctx.Controller,entry.field)
+            if not visible(menu,ctx.Controller) then
+                menu = nil
+                if discover then
+                    for _, candidate in ipairs(FindAllOf(entry.class) or {}) do
+                        if visible(candidate,ctx.Controller) then menu = candidate; break end
+                    end
+                end
+            end
+        end
+        if not menu or not P.Same(menu,entry.menu) then
+            if entry.view and P.Valid(entry.view.group) then entry.view.group:RemoveFromParent() end
+            entry.view,entry.menu = nil,menu
+        end
+        if not menu then return end
+        local parent = entry.parent(menu)
+        if entry.view and (not P.Valid(entry.view.group) or not P.Valid(parent) or not P.Same(entry.view.group:GetParent(),parent)) then
+            if P.Valid(entry.view.group) then entry.view.group:RemoveFromParent() end
+            entry.view = nil
+        end
+        if not P.Valid(parent) then return end
+        if not entry.view then entry.view = entry.build(menu,parent) end
+        entry.view.update(ctx)
+    end
+    LoopInGameThreadWithDelay(150,function()
+        ticks = ticks + 1
+        local discover = ticks % 7 == 1
+        if discover and (not P.Valid(controller) or not P.Valid(P.Read(controller,"Pawn"))) then
+            for _, ctx in ipairs(P.Contexts()) do if ctx.IsLocal then controller = ctx.Controller; break end end
+        end
+        local ctx = P.FromController(controller)
+        if ctx and ctx.IsLocal then
+            for _, entry in ipairs(menus) do
+                local ok, err = pcall(refresh,entry,ctx,discover)
+                if not ok and err ~= entry.lastError then print("[RoomMenus] "..entry.field.." "..tostring(err).."\n") end
+                entry.lastError = not ok and err or nil
+            end
+        end
+        return false
+    end)
+end
