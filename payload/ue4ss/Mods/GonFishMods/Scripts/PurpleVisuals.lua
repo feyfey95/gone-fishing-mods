@@ -59,11 +59,18 @@ function V.orb(world,position,color)
     if ok then return actor end
     print("[PurpleVisuals] "..tostring(actor).."\n")
 end
-function V.impact(world,position)
+function V.lightning(world,position,dir)
     pcall(function()
-        local fx=asset("/Game/PaulosCreations/DemonicAltar_HellGate_BloodPool/DemonicAltar/Effects/PSystems/PS_RunesExplosion.PS_RunesExplosion")
-        if P.Valid(fx) then
-            asset("/Script/Engine.Default__GameplayStatics"):SpawnEmitterAtLocation(world,fx,position,rot,{X=1,Y=1,Z=1},true,0,true)
+        local fx=asset("/Game/Vefects/Zap_VFX/VFX/Zap/Particles/NS_Zap_05_Purple.NS_Zap_05_Purple")
+        local niagara=asset("/Script/Niagara.Default__NiagaraFunctionLibrary")
+        if not P.Valid(fx) or not P.Valid(niagara) then return end
+        local rotation={Pitch=math.deg(math.asin(math.max(-1,math.min(1,dir.Z)))),Yaw=math.deg(math.atan(dir.Y,dir.X)),Roll=0}
+        local bolt=niagara:SpawnSystemAtLocation(world,fx,position,rotation,{X=0.55,Y=0.55,Z=0.55},true,true,0,false)
+        if P.Valid(bolt) then
+            LoopInGameThreadWithDelay(350,function()
+                if P.Valid(bolt) then bolt:Deactivate() end
+                return true
+            end)
         end
     end)
 end

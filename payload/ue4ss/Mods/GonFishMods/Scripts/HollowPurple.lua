@@ -1,8 +1,13 @@
 local P=require("GonFishPlayers")
 local FX=require("PurpleVisuals")
 local charge=1.35
-local speed=3400
-local range=6800
+-- WoodenBoatExterior is 335.4 cm long in local mesh space.
+local range=1006
+local speed=1550
+local radius=65
+local sampleStep=32
+local sparkStep=250
+local objectTypes={0,1,2,3,4,5}
 local function add(a,b,s) return {X=a.X+b.X*s,Y=a.Y+b.Y*s,Z=a.Z+b.Z*s} end
 local function aim(pawn)
     local r=pawn:GetBaseAimRotation()
@@ -25,12 +30,13 @@ local function ignored(world)
     return result
 end
 return function(config)
-    local statics,system
+    local statics,system,playerClass
     local shots,last,tickets={},{},{}
     local sequence,request=0,0
     local function setup()
         if not P.Valid(statics) then statics=StaticFindObject("/Script/Engine.Default__GameplayStatics") end
         if not P.Valid(system) then system=StaticFindObject("/Script/Engine.Default__KismetSystemLibrary") end
+        if not P.Valid(playerClass) then playerClass=StaticFindObject("/Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter.BP_ThirdPersonCharacter_C") end
         return P.Valid(statics) and P.Valid(system)
     end
     local function clear(s)
@@ -54,9 +60,21 @@ return function(config)
     end
     local function launch(s,pos,dir)
         clear(s)
-        s.stage="fly";s.pos=pos;s.dir=dir;s.travelled=0
+        s.stage="fly";s.pos=pos;s.dir=dir
+        s.nextSpark=sparkStep
+        if s.host then
+            s.ignore=ignored(s.world)
+            s.hit={}
+            s.nextSample=0
+        end
         s.time=statics:GetTimeSeconds(s.world)
         s.purple=FX.orb(s.world,pos,"purple")
+    end
+    local function drawTrail(s,distance)
+        while s.nextSpark<=distance and s.nextSpark<range-sparkStep/2 do
+            FX.lightning(s.world,add(s.pos,s.dir,s.nextSpark),s.dir)
+            s.nextSpark=s.nextSpark+sparkStep
+        end
     end
     local function cast(ctx,ticket)
         if not ctx.IsAuthority or type(ctx.PlayerId)~="number" or not P.StillControls(ctx) or not ctx.Pawn:HasAuthority()
@@ -86,7 +104,12 @@ return function(config)
         local world=ctx.Pawn:GetWorld()
         local s=shots[id]
         if stage=="impact" then
-            if s and not s.host then FX.impact(world,pos);clear(s);shots[id]=nil end
+            if s and not s.host then
+                if s.stage=="fly" then drawTrail(s,range) end
+                FX.lightning(world,pos,dir)
+                clear(s)
+                shots[id]=nil
+            end
             return
         end
         if stage~="charge" and stage~="fly" then return end
@@ -110,6 +133,19 @@ return function(config)
             GonFishMultiplayer.RequestPurple(ctx,request)
         end
     end)
+    local function damageAt(s,distance)
+        local actors={}
+        local position=add(s.pos,s.dir,distance)
+        if not system:SphereOverlapActors(s.pawn,position,radius,objectTypes,nil,s.ignore,actors) then return end
+        for _,actor in ipairs(actors) do
+            local id=P.Id(actor)
+            if id and not s.hit[id] and P.Read(actor,"bCanBeDamaged")==true
+                and not (P.Valid(playerClass) and actor:IsA(playerClass)) then
+                s.hit[id]=true
+                statics:ApplyDamage(actor,300,s.ctx.Controller,s.pawn,nil)
+            end
+        end
+    end
     local function update(s)
         if not P.Valid(s.world) then return true end
         if s.host and not P.StillControls(s.ctx) then return true end
@@ -126,24 +162,20 @@ return function(config)
             return false
         end
         local distance=math.min(range,elapsed*speed)
-        local target=add(s.pos,s.dir,distance-s.travelled)
-        local hit=false
-        if s.host and distance>s.travelled then
-            if not s.ignore then s.ignore=ignored(s.world) end
-            local out={}
-            local color={R=0,G=0,B=0,A=1}
-            -- Default UE object query indices for static/dynamic world, pawns, physics bodies and destructibles.
-            hit=system:SphereTraceSingleForObjects(s.pawn,s.pos,target,55,{0,1,2,3,5},false,s.ignore,0,out,true,color,color,0)
-            if hit and out.ImpactPoint then target=out.ImpactPoint end
+        local target=add(s.pos,s.dir,distance)
+        if s.host then
+            while s.nextSample<=distance do
+                damageAt(s,s.nextSample)
+                s.nextSample=s.nextSample+sampleStep
+            end
         end
+        drawTrail(s,distance)
         FX.move(s.purple,target)
-        s.pos={X=target.X,Y=target.Y,Z=target.Z};s.travelled=distance
-        if hit or distance>=range then
+        if distance>=range then
             if s.host then
-                -- BP_TNT uses 150 full damage, radius 1000, visibility channel 3.
-                statics:ApplyRadialDamage(s.pawn,300,s.pos,1000,nil,ignored(s.world),s.pawn,s.ctx.Controller,true,3)
-                FX.impact(s.world,s.pos)
-                emit(s,"impact",s.pos,s.dir)
+                damageAt(s,range)
+                FX.lightning(s.world,target,s.dir)
+                emit(s,"impact",target,s.dir)
             end
             return s.host or elapsed>=range/speed+0.75
         end

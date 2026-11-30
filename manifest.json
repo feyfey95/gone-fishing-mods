@@ -1,5 +1,5 @@
 {
-  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.1",
+  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.2",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -122,15 +122,15 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/NightMusic.lua",
-      "SHA256": "29cfad12c5536542376ce4faa30a54992ef1297a0924fe7a5a7d8829adf755c5"
+      "SHA256": "ac17f2e9650a82fea820ef38897ee445b9d7c8be418e464f2adffed52ed27e44"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/HollowPurple.lua",
-      "SHA256": "c0321d6f25e8842901af7d41c7f3e98b59674850139f7237c199e96f815831a1"
+      "SHA256": "eb8a9b46985424389234131464409387b2b58a4274eae245e815f43637878552"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/PurpleVisuals.lua",
-      "SHA256": "c8b0bb6528c607eafd001d3fc1e978a772633e161286cb50b31636c7d743fb25"
+      "SHA256": "aae29e0d8612e637da3478a9bcfeee8b35854b168ea163c825e2b8b1c4d7bb0b"
     }
   ],
   "Edition": "public-client-with-remote-host-support"
