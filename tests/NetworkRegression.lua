@@ -17,6 +17,7 @@ local function install_globals(node)
     PlayerMovement=node and node.move;CrazeirGambles=node and node.gamble;LuckierFishBite=node and node.fish
     GonFishMultiplayer=node and node.bridge
     GonFishBoatSpeed=node and node.boatService
+    GonFishBoatSpawn=node and node.spawnService
     IsInGameThread=function()return active~=nil end
     FindAllOf=function(name)active.scan_count=(active.scan_count or 0)+1;return name=="PlayerController" and active.controllers or {}end
     RegisterHook=function(name,fn)active.hooks[name]=fn end
@@ -172,6 +173,49 @@ if arg[3] then
     end)
     assert(hostBoat.Force==10 and thirdBoat.Force==30)
     for id,n in pairs(clients)do n.players[id].cd.Pawn=n.players[id].pawn end
+    local spawnConfig={AllowMembers=true,MaxBoats=3}
+    local spawned={}
+    for _,n in ipairs({server,clients[2],clients[3]}) do
+        within(n,function()
+            GonFishModAPI={BindGameThreadKey=function(k,fn) assert(k==0xBD);n.spawnKey=fn end}
+            dofile(dir.."/BoatSpawn.lua")(spawnConfig)
+            n.spawnService=GonFishBoatSpawn
+        end)
+    end
+    within(server,function()
+        local class=obj(server,{})
+        StaticFindObject=function(path) assert(path:match("/WoodenBoat%.WoodenBoat_C$"));return class end
+        for id,p in pairs(server.players) do
+            p.pd.HasAuthority=function() return true end
+            p.pd.pos={X=id*2000,Y=0,Z=75}
+            p.pd.K2_GetActorRotation=function() return {Yaw=0} end
+        end
+        server.world.SpawnActor=function(_,cls,point,rot)
+            assert(active==server and cls==class and rot.Pitch==0)
+            local boat=obj(server,{bReplicates=false},{
+                K2_GetActorLocation=function()return point end,
+                SetReplicates=function(self,v)self.bReplicates=v end,
+            })
+            spawned[#spawned+1]={boat=boat,x=point.X}
+            return boat
+        end
+        server.spawnKey()
+    end)
+    assert(#spawned==1 and spawned[1].x==2800)
+    within(clients[2],clients[2].spawnKey)
+    assert(#spawned==2 and spawned[2].x==4800)
+    within(server,function()
+        assert(spawned[2].boat.bReplicates)
+        server.bridge.ReceiveServer(server.players[2].chat,"!spawnboat "..tostring(clock*1000))
+        assert(not server.bridge.ReceiveServer(server.players[2].chat,"!spawnboat 111 player=3"))
+    end)
+    within(clients[2],clients[2].spawnKey);assert(#spawned==2)
+    spawnConfig.AllowMembers=false;within(clients[3],clients[3].spawnKey);assert(#spawned==2)
+    spawnConfig.AllowMembers=true;within(clients[3],clients[3].spawnKey);assert(#spawned==3)
+    clock=clock+4
+    server.players[2].pd.pos.X=15000
+    within(clients[2],clients[2].spawnKey);assert(#spawned==3)
+    host_print("Boat spawn: host and two members, host position, replication, cooldown, replay and room limit PASS")
     GonFishModAPI=nil
     host_print("Boat-speed = key, two independent member boats without CharacterMovement, host-only force writes, duplicates, permission and exit restoration PASS")
 end

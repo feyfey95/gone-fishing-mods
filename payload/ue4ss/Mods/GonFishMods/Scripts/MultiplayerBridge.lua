@@ -115,11 +115,29 @@ return function(config)
         send_server(ctx,request)
         return true
     end
+    function M.RequestBoatSpawn(ctx,ticket)
+        if not ctx.IsLocal or ctx.IsAuthority or not P.StillControls(ctx) then return false end
+        send_server(ctx,"!spawnboat "..tostring(ticket))
+        return true
+    end
     local function ack(ctx,sequence,targets)
         send_client(ctx,string.format("GFMPA2|%s|%d|%.3f|%.3f|%.3f",M.Nonce,sequence,targets.Speed,targets.JumpZ,targets.Crouch or 0))
     end
     function M.ReceiveServer(component,message)
         P.AssertGameThread()
+        if type(message)=="string" and message:sub(1,11)=="!spawnboat " then
+            local ticket=message:match("^!spawnboat (%d+)$")
+            if not ticket or #ticket>15 or not GonFishBoatSpawn then return false end
+            for _,sender in ipairs(P.Contexts()) do
+                if sender.IsAuthority and not sender.IsLocal and P.StillControls(sender)
+                    and P.Same(P.Read(sender.Controller,"MultiplayerChat_C"),component) then
+                    local result=GonFishBoatSpawn(sender,tonumber(ticket))
+                    if result then send_client(sender,"[生成船隻] "..result) end
+                    return true
+                end
+            end
+            return false
+        end
         if type(message)=="string" and message:sub(1,11)=="!boatspeed " then
             local ticket=message:match("^!boatspeed (%d+)$")
             return ticket and #ticket<=15 and GonFishBoatSpeed
@@ -376,7 +394,8 @@ return function(config)
         return function(self,_,body)
             local component=value(self);local message=text(body)
             if not message or not (message:match("^GFMP") or
-                (receiver==M.ReceiveServer and (message:sub(1,10)=="!landmark " or message:sub(1,11)=="!boatspeed "))) then return end
+                (receiver==M.ReceiveServer and (message:sub(1,10)=="!landmark " or message:sub(1,11)=="!boatspeed "
+                    or message:sub(1,11)=="!spawnboat "))) then return end
             local function run()
                 local ok,err=pcall(receiver,component,message)
                 if not ok then log("message rejected: "..tostring(err))end

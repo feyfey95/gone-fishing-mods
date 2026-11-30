@@ -51,6 +51,7 @@ assert(table.concat(GonFishModAPI.ModConfig.PlayerMovement.SpeedSteps,",")=="0,3
 assert(loaded.MultiplayerBridge and loaded.RemoteGambling)
 assert(keys["116:16"] and keys["119:17"], "landmark bindings missing")
 assert(keys[0xBB], "boat speed binding missing")
+assert(keys[0xBD], "boat spawn binding missing")
 assert(GonFishModAPI.ModConfig.CustomFishingCursor==nil)
 assert(GonFishModAPI.ModConfig.MultiplayerBridge.AllowRemoteMaxWin==true)
 host_print("public loader loads retained features, binds 7/8 and leaves F1 unbound PASS")
