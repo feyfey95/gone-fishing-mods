@@ -37,7 +37,7 @@ local function protection(actor,shooter,playerClass)
     if name=="BP_TNT_C" then return "loose-TNT" end
 end
 return function(config)
-    local statics,system,playerClass
+    local statics,system,playerClass,actorClass,componentClass
     local lastFly,fxWorld={},nil
     local shots,last,tickets={},{},{}
     local sequence,request=0,0
@@ -45,7 +45,9 @@ return function(config)
         if not P.Valid(statics) then statics=StaticFindObject("/Script/Engine.Default__GameplayStatics") end
         if not P.Valid(system) then system=StaticFindObject("/Script/Engine.Default__KismetSystemLibrary") end
         if not P.Valid(playerClass) then playerClass=StaticFindObject("/Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter.BP_ThirdPersonCharacter_C") end
-        return P.Valid(statics) and P.Valid(system)
+        if not P.Valid(actorClass) then actorClass=StaticFindObject("/Script/Engine.Actor") end
+        if not P.Valid(componentClass) then componentClass=StaticFindObject("/Script/Engine.ActorComponent") end
+        return P.Valid(statics) and P.Valid(system) and P.Valid(actorClass) and P.Valid(componentClass)
     end
     local function clear(s)
         FX.remove(s.red);FX.remove(s.blue);FX.remove(s.purple)
@@ -74,39 +76,55 @@ return function(config)
         s.purple=FX.orb(s.world,pos,"purple")
         FX.thunder(s.world,pos)
     end
-    -- AC_Harpoon's musket uses a single simple trace on TraceTypeQuery1.
-    -- Resolve the UE 5.5 weak reference while the trace result is still local.
+    -- UE 5.5 can return the struck skeletal mesh as ReferenceObject.
+    -- Validate the recipient before passing it to the engine's AActor parameter.
+    local function actorFor(ref,world)
+        local obj=ref and ref:Get()
+        if not P.Valid(obj) then return end
+        local actor=obj
+        if obj:IsA(componentClass) then actor=obj:GetOwner() end
+        if P.Valid(actor) and actor:IsA(actorClass) and P.Same(actor:GetWorld(),world) then
+            return actor,obj
+        end
+    end
+
     local function fire(s,eye,dir)
         local ignore={s.pawn}
         local result={}
         local limit=muzzleOffset+range
         local blocked=system:LineTraceSingle(s.pawn,eye,add(eye,dir,limit),0,false,ignore,0,result,true,traceColor,traceColor,0)
         local distance=limit
-        local target,reason,amount="-","miss",0
+        local part,target,reason,amount="-","-","miss",0
+        local before,after
         if blocked then
             local impact=result.ImpactPoint
             distance=math.max(0,math.min(limit,(impact.X-eye.X)*dir.X+(impact.Y-eye.Y)*dir.Y+(impact.Z-eye.Z)*dir.Z))
             local handle=result.HitObjectHandle
-            local ref=handle and handle.ReferenceObject
-            local actor=ref and ref:Get()
-            if not P.Valid(actor) and result.Component then
-                local component=result.Component:Get()
-                if P.Valid(component) then actor=component:GetOwner() end
-            end
+            local actor,obj=actorFor(result.Component,s.world)
+            if not actor then actor,obj=actorFor(handle and handle.ReferenceObject,s.world) end
             reason="unresolved-blocker"
             if P.Valid(actor) then
                 target=actor:GetFullName()
+                part=obj:GetFullName()
                 reason=protection(actor,s.pawn,playerClass)
+                if not reason and not actor:HasAuthority() then reason="non-authority-target" end
+                if not reason and P.Read(actor,"bCanBeDamaged")==false then reason="damage-disabled" end
                 if not reason then
+                    if config.DebugHits then before=P.Read(actor,"health") end
                     amount=statics:ApplyDamage(actor,300,s.ctx.Controller,s.pawn,nil)
                     reason=(type(amount)=="number" and amount>0) and "damage-returned" or "zero-damage"
+                    if type(before)=="number" then
+                        after=P.Read(actor,"health")
+                        if not P.Valid(actor) then after="removed" end
+                    end
                 end
             end
         end
         if config.DebugHits then
             local endpoint=add(eye,dir,distance)
-            print(("[HollowPurple] cast=%d from=(%.0f,%.0f,%.0f) to=(%.0f,%.0f,%.0f) target=%s reason=%s damage=%s\n")
-                :format(s.id,eye.X,eye.Y,eye.Z,endpoint.X,endpoint.Y,endpoint.Z,target,reason,tostring(amount)))
+            print(("[HollowPurple] cast=%d from=(%.0f,%.0f,%.0f) to=(%.0f,%.0f,%.0f) hit=%s target=%s reason=%s damage=%s hp=%s->%s\n")
+                :format(s.id,eye.X,eye.Y,eye.Z,endpoint.X,endpoint.Y,endpoint.Z,part,target,reason,tostring(amount),
+                    type(before)=="number" and tostring(before) or "?",after~=nil and tostring(after) or "?"))
         end
         local offset=math.min(muzzleOffset,distance)
         return add(eye,dir,offset),distance-offset

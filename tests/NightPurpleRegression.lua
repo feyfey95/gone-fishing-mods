@@ -55,15 +55,28 @@ package.loaded.PurpleVisuals={
     thunder=function(w,pos) assert(w==world); sounds[#sounds+1]=pos end,
 }
 local playerClass={}
+local actorClass,componentClass={},{}
 local monsterClass={GetFName=function()return {ToString=function()return "BP_SleepingTroll_C" end} end}
 local monster={GetClass=function()return monsterClass end,GetFullName=function()return "Troll" end,
-    PlayerState={},Controller={}}
+    PlayerState={},Controller={},health=1000,HasAuthority=function()return true end}
+local function asActor(actor)
+    actor.IsA=function(_,class)return class==actorClass end
+    actor.GetWorld=function()return world end
+    return actor
+end
+asActor(monster);asActor(ctx.Pawn)
+local function mesh(owner)
+    return {IsA=function(_,class)return class==componentClass end, GetOwner=function()return owner end,
+        GetFullName=function()return "SkeletalMeshComponent "..owner:GetFullName()..".CharacterMesh0" end}
+end
+local trollMesh=mesh(monster)
 ctx.Pawn.GetFullName=function()return "Player" end
 local shots,damage=0,0
-local blocker,hitDistance=monster,610
+local blocker,component,hitDistance=trollMesh,nil,610
 local statics={GetTimeSeconds=function()return t end,
     ApplyDamage=function(_,actor,amount,controller,source)
         assert(actor==monster and amount==300 and controller==peer.Controller and source==peer.Pawn)
+        actor.health=actor.health-amount
         damage=damage+1
         return 300
     end}
@@ -81,11 +94,14 @@ local system={LineTraceSingle=function(_,source,eye,finish,channel,complex,ignor
     if not blocker then return false end
     out.ImpactPoint={X=eye.X+hitDistance,Y=eye.Y,Z=eye.Z}
     out.HitObjectHandle={ReferenceObject={Get=function()return blocker end}}
+    if component then out.Component={Get=function()return component end} end
     return true
 end}
 StaticFindObject=function(path)
     if path:find("GameplayStatics") then return statics end
     if path:find("ThirdPerson") then return playerClass end
+    if path=="/Script/Engine.Actor" then return actorClass end
+    if path=="/Script/Engine.ActorComponent" then return componentClass end
     return system
 end
 GonFishModAPI={BindGameThreadKey=function(k,fn)keys[k]=fn end}
@@ -101,23 +117,33 @@ assert(GonFishPurpleCast(peer,1) and not GonFishPurpleCast(peer,1))
 callbacks[33]();local x=visuals.red.pos.X;local gap=visuals.blue.pos.Y-visuals.red.pos.Y
 t=0.9;peer.Pawn.x=peer.Pawn.x+100;callbacks[33]()
 assert(visuals.red.pos.X==x+100 and visuals.blue.pos.Y-visuals.red.pos.Y<gap)
-t=1.36;callbacks[33]();assert(shots==1 and damage==1 and #sounds==1 and #packets==2)
+t=1.36;callbacks[33]();assert(shots==1 and damage==1 and monster.health==700 and #sounds==1 and #packets==2)
 local fly=packets[2]
 assert(fly:match(" fly ") and fly:match(" 450$"))
 t=2;callbacks[33]()
 assert(visuals.purple.dead and visuals.purple.pos.X==peer.Pawn.x+610)
 -- Point-blank hit before the visual muzzle and a teammate blocking the next shot.
-clock=106;hitDistance=40;assert(GonFishPurpleCast(peer,2));t=3.4;callbacks[33]()
-assert(shots==2 and damage==2 and packets[#packets]:match(" 0$"))
-clock=112;blocker=ctx.Pawn;assert(GonFishPurpleCast(peer,3));t=4.8;callbacks[33]()
+clock=106;hitDistance=40;component=trollMesh;blocker=monster;assert(GonFishPurpleCast(peer,2));t=3.4;callbacks[33]()
+assert(shots==2 and damage==2 and monster.health==400 and packets[#packets]:match(" 0$"))
+clock=112;blocker=mesh(ctx.Pawn);component=nil;assert(GonFishPurpleCast(peer,3));t=4.8;callbacks[33]()
 assert(shots==3 and damage==2)
 clock=118;blocker=nil;keys[0x43]();t=6.2;callbacks[33]()
 assert(shots==4 and damage==2 and packets[#packets]:match(" 1006$"))
+-- A stale component can accompany a valid direct actor handle.
+clock=124;blocker=monster;component=mesh(monster);component.valid=false
+assert(GonFishPurpleCast(peer,4));t=7.6;callbacks[33]()
+assert(shots==5 and damage==3 and monster.health==100)
+-- An orphan or an owner from another world must never be passed to ApplyDamage.
+clock=130;component=nil;blocker=mesh(monster);blocker.GetOwner=function()return nil end
+assert(GonFishPurpleCast(peer,5));t=9;callbacks[33]()
+local foreign=asActor({});foreign.GetWorld=function()return level("Other") end
+clock=136;blocker=mesh(foreign);assert(GonFishPurpleCast(peer,6));t=10.4;callbacks[33]()
+assert(shots==7 and damage==3)
 localCtx={Pawn=pawn(0),IsLocal=true,IsAuthority=false}
 dofile(src.."/HollowPurple.lua")(config)
 GonFishPurpleFX(localCtx,packets[1]);GonFishPurpleFX(localCtx,fly);GonFishPurpleFX(localCtx,fly)
-t=7;callbacks[33]();GonFishPurpleFX(localCtx,fly)
-assert(shots==4 and damage==2 and #sounds==5 and visuals.purple.dead)
+t=11.2;callbacks[33]();GonFishPurpleFX(localCtx,fly)
+assert(shots==7 and damage==3 and #sounds==8 and visuals.purple.dead)
 os.time=oldTime
 local clip={}
 local plays=0
@@ -131,4 +157,4 @@ StaticFindObject=function(path)
 end
 dofile(src.."/PurpleVisuals.lua").thunder(world,cameraOrigin)
 assert(plays==1)
-print("Night timing; C binding; host and member musket aim, near hit, protected player, miss, clipped visuals, single damage and thunder per peer PASS")
+print("Night timing, musket trace, mesh owner damage, orphan and foreign world rejection, protected player mesh and multiplayer effects PASS")

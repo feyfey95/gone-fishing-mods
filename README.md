@@ -47,9 +47,9 @@
 
 生成木船由房主執行，成員的站位和方向也由房主讀取。靠近水面操作，避免從高處、面向岸上或原有船隻生成。每人每 3 秒可按一次，預設每次載入地圖最多同時追蹤 8 艘新增木船。`BoatSpawn.MaxBoats` 可改上限，房主可設定 `BoatSpawn.AllowMembers=false`。Steam 實機能否共同看見、登船駕駛及重讀後保留，目前仍待驗證。
 
-夜間音樂和虛式「茈」均需房主與隊員安裝本版。音樂隨包附上，可在 `settings.lua` 將 `NightMusic.enabled` 設為 `false` 關閉。蓄力完成時，房主沿施術者的瞄準方向使用原版火槍的射線判定。從球體匯聚處再向前約 10 公尺，第一個擋住射線的物件決定紫球的終點，貼身目標也在射程內。每發最多對一個目標送出 300 點基礎傷害。玩家與玩家駕駛的船會擋住射線並免傷。每位隊員會在發射處聽到遊戲原有的近雷聲。房主可用 `HollowPurple.AllowMembers=false` 限制成員施放。
+夜間音樂和虛式「茈」均需房主與隊員安裝本版。音樂隨包附上，可在 `settings.lua` 將 `NightMusic.enabled` 設為 `false` 關閉。蓄力完成時，房主沿施術者的瞄準方向使用原版火槍的射線判定。從球體匯聚處再向前約 10 公尺，第一個擋住射線的物件決定紫球的終點，貼身目標也在射程內。射線擊中身體網格時，房主先取得該元件所屬的角色，再檢查友傷並對該角色送出一次 300 點基礎傷害。玩家與玩家駕駛的船會擋住射線並免傷。每位隊員會在發射處聽到遊戲原有的近雷聲。房主可用 `HollowPurple.AllowMembers=false` 限制成員施放。
 
-房主的 `Win64/ue4ss/UE4SS.log` 會以 `[HollowPurple]` 記錄每發的世界座標、命中物件、判定原因及遊戲回傳的傷害。`miss` 表示射程內沒有阻擋，`unresolved-blocker` 表示撞到物件但未取得角色，`player-controlled-pawn` 表示保護已由玩家接管的角色或船。可用 `HollowPurple.DebugHits=false` 關閉診斷。
+房主的 `Win64/ue4ss/UE4SS.log` 會以 `[HollowPurple]` 記錄每發的世界座標、碰撞物件（`hit`）、實際傷害接收者（`target`）、判定原因及遊戲回傳的傷害。目標有數值型 `health` 欄位時，`hp` 會列出扣血前後的讀數；問號表示無法取得。`miss` 表示射程內沒有阻擋，`unresolved-blocker` 表示撞到物件但未取得角色，`player-controlled-pawn` 表示保護已由玩家接管的角色或船。可用 `HollowPurple.DebugHits=false` 關閉診斷。
 
 ## 解除安裝
 
