@@ -1,4 +1,5 @@
 return {
+    BoatSpeed = {enabled=true, AllowMembers=true},
     LandmarkTravel = {
         enabled=true, AllowMembers=true, AllowMemberRecording=true,
         SaveModifier="SHIFT", TravelModifier="CONTROL",

@@ -16,6 +16,7 @@ end
 local function install_globals(node)
     PlayerMovement=node and node.move;CrazeirGambles=node and node.gamble;LuckierFishBite=node and node.fish
     GonFishMultiplayer=node and node.bridge
+    GonFishBoatSpeed=node and node.boatService
     IsInGameThread=function()return active~=nil end
     FindAllOf=function(name)active.scan_count=(active.scan_count or 0)+1;return name=="PlayerController" and active.controllers or {}end
     RegisterHook=function(name,fn)active.hooks[name]=fn end
@@ -119,6 +120,60 @@ if arg[3] then
     request(3,"casino",true);request(2,"casino",false);assert(not server.players[2].pd.moves)
     GonFishLandmarkRequest=nil;os.getenv=getenv
     host_print("Server records sender position, teleports only the requesting pawn, queues replication and enforces host permissions PASS")
+    local boatConfig={AllowMembers=true}
+    local function installBoat(n)
+        within(n,function()
+            local master=obj(n,{})
+            StaticFindObject=function()return master end
+            GonFishModAPI={BindGameThreadKey=function(key,fn) assert(key==0xBB);n.boatKey=fn end}
+            dofile(dir.."/BoatSpeed.lua")(boatConfig)
+            n.boatService=GonFishBoatSpeed
+            n.boatTimer=n.loop
+        end)
+    end
+    for _,n in ipairs({server,clients[2],clients[3]}) do installBoat(n) end
+    local function board(n,id,force)
+        return within(n,function()
+            local owner=n.players[id]
+            local boat,state=obj(n,{Force=force},{
+                IsA=function()return true end, GetController=function()return owner.controller end,
+                HasAuthority=function()return n.host end, GetWorld=function()return n.world end,
+            })
+            owner.cd.Pawn=boat
+            return state,boat
+        end)
+    end
+    local hostBoat=board(server,1,10)
+    local secondBoat,secondPawn=board(server,2,20)
+    local thirdBoat=board(server,3,30)
+    local secondMirror=board(clients[2],2,20)
+    board(clients[3],3,30)
+    within(server,server.boatKey);assert(hostBoat.Force==30)
+    within(clients[2],clients[2].boatKey);assert(secondBoat.Force==60 and secondMirror.Force==20)
+    within(clients[3],clients[3].boatKey);assert(thirdBoat.Force==90)
+    within(server,function()
+        local component=server.players[2].chat
+        assert(not server.bridge.ReceiveServer(component,"!boatspeed "..tostring(clock*1000)))
+        assert(not server.bridge.ReceiveServer(component,"!boatspeed 1000001 player=3"))
+    end)
+    within(clients[2],clients[2].boatKey);assert(secondBoat.Force==100 and thirdBoat.Force==90)
+    within(clients[2],clients[2].boatKey);assert(secondBoat.Force==20)
+    boatConfig.AllowMembers=false
+    within(clients[2],clients[2].boatKey);assert(secondBoat.Force==20)
+    boatConfig.AllowMembers=true
+    within(clients[2],clients[2].boatKey);assert(secondBoat.Force==60)
+    within(server,function()
+        server.players[2].cd.Pawn=server.players[2].pawn
+        server.boatTimer()
+        assert(secondBoat.Force==20 and thirdBoat.Force==90)
+        server.players[2].cd.Pawn=secondPawn
+        for _,player in pairs(server.players)do player.cd.Pawn=player.pawn end
+        server.boatTimer()
+    end)
+    assert(hostBoat.Force==10 and thirdBoat.Force==30)
+    for id,n in pairs(clients)do n.players[id].cd.Pawn=n.players[id].pawn end
+    GonFishModAPI=nil
+    host_print("Boat-speed = key, two independent member boats without CharacterMovement, host-only force writes, duplicates, permission and exit restoration PASS")
 end
 clients[2].move.SpeedEnabled=true;clients[2].move.SpeedMultiplier=5;clients[2].move.AirJumpEnabled=true;clients[2].gamble.do_max_win=true
 clients[3].move.SpeedEnabled=true;clients[3].move.SpeedMultiplier=3

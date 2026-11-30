@@ -82,6 +82,11 @@ return function(config)
         local chat=P.Read(ctx.Controller,"MultiplayerChat_C")
         if P.Valid(chat)then chat["MC_Enter Text"](chat,0,FText(message),FName("GFM Coop"),color,0)end
     end
+    function M.SendBoatRequest(ctx,ticket)
+        if ctx.IsLocal and not ctx.IsAuthority and P.StillControls(ctx) then
+            send_server(ctx, "!boatspeed "..tostring(ticket))
+        end
+    end
     local function new_session(ctx,key)
         M.LandmarkNumber=0
         M.Driver:Reset();M.Sequence=0;M.Pending={};M.LastState=nil;M.Ack=nil;M.Attempts=0;M.Ready=false
@@ -115,6 +120,11 @@ return function(config)
     end
     function M.ReceiveServer(component,message)
         P.AssertGameThread()
+        if type(message)=="string" and message:sub(1,11)=="!boatspeed " then
+            local ticket=message:match("^!boatspeed (%d+)$")
+            return ticket and #ticket<=15 and GonFishBoatSpeed
+                and GonFishBoatSpeed.Receive(component,tonumber(ticket),send_client) or false
+        end
         local ctx=for_chat(component)
         if not ctx or not ctx.IsAuthority or not M.IsHost or not M.Session then return false end
         if type(message)~="string" or #message>160 then return false end
@@ -366,7 +376,7 @@ return function(config)
         return function(self,_,body)
             local component=value(self);local message=text(body)
             if not message or not (message:match("^GFMP") or
-                (receiver==M.ReceiveServer and message:sub(1,10)=="!landmark ")) then return end
+                (receiver==M.ReceiveServer and (message:sub(1,10)=="!landmark " or message:sub(1,11)=="!boatspeed "))) then return end
             local function run()
                 local ok,err=pcall(receiver,component,message)
                 if not ok then log("message rejected: "..tostring(err))end

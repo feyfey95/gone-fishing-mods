@@ -22,6 +22,7 @@ GonFishModAPI = {
     initialized=true, NativeFeatureCallbacksEnabled=true,
     PinNativeCallbackThread=function() end,
     LoadConfig=function() GonFishModAPI.ModConfig=assert(loadfile(feature_dir.."/settings.lua"))() end,
+    BindGameThreadKey=function(key,fn) RegisterKeyBind(key,fn) end,
     AddTask=function() end, AddRandomFloatInRangePosthook=function() return true end,
     AddFunctionPrehook=function() return true end, AddFunctionObjectScope=function() return true end,
 }
@@ -49,6 +50,7 @@ assert(GonFishModAPI.ModConfig.PlayerMovement.JumpHeightMultiplier==1)
 assert(table.concat(GonFishModAPI.ModConfig.PlayerMovement.SpeedSteps,",")=="0,3,5")
 assert(loaded.MultiplayerBridge and loaded.RemoteGambling)
 assert(keys["116:16"] and keys["119:17"], "landmark bindings missing")
+assert(keys[0xBB], "boat speed binding missing")
 assert(GonFishModAPI.ModConfig.CustomFishingCursor==nil)
 assert(GonFishModAPI.ModConfig.MultiplayerBridge.AllowRemoteMaxWin==true)
 host_print("public loader loads retained features, binds 7/8 and leaves F1 unbound PASS")

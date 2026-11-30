@@ -1,7 +1,7 @@
 -- Explicit allowlist: old settings cannot re-enable modules removed from this edition.
 local supported = {
     ForceEnablePerks=true, FasterBeerDrinking=true,
-    PlayerMovement=true, MultiplayerBridge=true, RemoteGambling=true, LandmarkTravel=true,
+    PlayerMovement=true, MultiplayerBridge=true, RemoteGambling=true, LandmarkTravel=true, BoatSpeed=true,
 }
 ExecuteInGameThread(function()
     print("[GonFishMods] public edition initialization ...\n")
