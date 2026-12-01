@@ -97,7 +97,7 @@ end
 
 -- Host totem editor inside the Esc guide. CheckBoxes act as radio options and
 -- push buttons (polled by the 150 ms menu timer, like the shop offers). All game
--- changes go through GonFishTotems, the same paths as the Ctrl/Alt hotkeys.
+-- changes go through GonFishTotems; this panel is the only totem control.
 -- The totem list comes from the game's DT_Totems once the host is in a map.
 local function totemPanel(menu, box)
     local api, T = GonFishTotems, Text.Totem

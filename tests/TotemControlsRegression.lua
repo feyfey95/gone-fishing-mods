@@ -40,11 +40,25 @@ function state:SVR_TOTEMSPAWN(id,skip)
 end
 function ExecuteInGameThreadWithDelay(_,f)queue[#queue+1]=f end
 ModifierKey={CONTROL="ctrl",ALT="alt"}
+-- Totems are changed only from the Esc panel: binding any key is a failure.
 GonFishModAPI={
-    BindGameThreadKey=function(k,f,m) keys[m[1]..k]=f end,
+    BindGameThreadKey=function() error("totem controls must not bind hotkeys") end,
     SendLocalChatMessage=function(_,msg)last=msg end
 }
-local function press(key,modifier) keys[(modifier or "ctrl")..key]() end
+function RegisterKeyBind() error("totem controls must not bind hotkeys") end
+-- The former hotkey steps, driven through the panel API (F9 type, F10 level,
+-- F11 effect, F12 apply; with alt: F9 replace source, F12 replace).
+local function press(key,modifier)
+    local api=GonFishTotems
+    if key==123 then return modifier=="alt" and api.Replace() or api.Apply() end
+    local n=#api.Types()
+    if n==0 then return end
+    local s=api.Selection()
+    if key==120 and modifier=="alt" then return api.SelectSource(s.source%n+1) end
+    if key==120 then return api.SelectType(s.type%n+1) end
+    if key==121 then return api.SelectLevel((s.level+1)%4) end
+    if key==122 then return api.SelectMode(s.mode%#s.modes+1) end
+end
 local function flush() while #queue>0 do table.remove(queue,1)() end end
 local function place(id)
     local row=rows[id]

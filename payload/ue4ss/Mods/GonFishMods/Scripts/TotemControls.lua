@@ -203,12 +203,6 @@ return function(config)
         if kind.actor then return bought and actors(world,kind)>0 end
         return bought
     end
-    local function describe()
-        local kind=current()
-        if not kind then return "Totem list not ready; open your own world as host" end
-        local v=modes()[mode]
-        return kind.label.." | native level "..level.." | "..(v==false and "native effect" or ("effect x"..tostring(v)))
-    end
     local function snapshot(state)
         local values={}
         for _,f in ipairs(modifierFields) do values[f]=P.Read(state,f) end
@@ -401,13 +395,8 @@ return function(config)
         state:ForceNetUpdate()
         note(old.label.." -> "..new.label..": takes effect after the game saves at day end and the map reloads. Apply custom multipliers after reloading")
     end
-    local function cycleType()
-        prepare()
-        if #catalog==0 then return note(describe()) end
-        selectedId=catalog[indexOf(selectedId)%#catalog+1].id;mode=1;note(describe())
-    end
-    -- Shared by the hotkeys and the Esc panel (RoomMenus): one selection state,
-    -- and the same apply/replace paths with their authority and rollback checks.
+    -- The Esc panel (RoomMenus) is the only way to change totems: there are no
+    -- totem hotkeys. Apply/replace keep their authority and rollback checks.
     GonFishTotems={
         -- Catalog in ItemID order once the host is in a map; empty before that.
         Types=function()
@@ -445,18 +434,4 @@ return function(config)
             return list
         end,
     }
-    local function bind(key,fn)
-        GonFishModAPI.BindGameThreadKey(key,fn,{ModifierKey.CONTROL})
-    end
-    bind(0x78,cycleType)
-    bind(0x79,function()level=(level+1)%4;note(describe())end)
-    bind(0x7A,function()prepare();mode=mode%#modes()+1;note(describe())end)
-    bind(0x7B,apply)
-    GonFishModAPI.BindGameThreadKey(0x78,function()
-        prepare()
-        if #catalog==0 then return note(describe()) end
-        sourceId=catalog[indexOf(sourceId)%#catalog+1].id
-        note("Replace: "..catalog[indexOf(sourceId)].label.." -> "..current().label)
-    end,{ModifierKey.ALT})
-    GonFishModAPI.BindGameThreadKey(0x7B,replace,{ModifierKey.ALT})
 end

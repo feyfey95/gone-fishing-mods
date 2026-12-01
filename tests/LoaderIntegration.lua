@@ -58,4 +58,9 @@ assert(keys[0xBD], "boat spawn binding missing")
 assert(keys[0x43] and not keys[0x47], "expected C binding for Hollow Purple")
 assert(GonFishModAPI.ModConfig.CustomFishingCursor==nil)
 assert(GonFishModAPI.ModConfig.MultiplayerBridge.AllowRemoteMaxWin==true)
-host_print("loader loads allowlisted features, binds 7/8 and no other function keys PASS")
+-- Totems are changed only in the Esc panel: F9-F12 stay unbound with any modifier.
+assert(GonFishModAPI.ModConfig.TotemControls.enabled and GonFishTotems, "totem panel service missing")
+for key=0x78,0x7B do
+    for _,id in ipairs({key,key..":16",key..":17",key..":18"}) do assert(not keys[id],"totem hotkey bound: "..id) end
+end
+host_print("loader loads allowlisted features, binds 7/8, no totem hotkeys, no other function keys PASS")

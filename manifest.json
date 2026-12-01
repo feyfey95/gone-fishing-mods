@@ -1,5 +1,5 @@
 {
-  "Version": "0.9-beta+landmarks.boats.purple.5.jeb.3.lantern.1.coop.9.totems.5.brightness.4.chat-en.1.cleanup.1",
+  "Version": "0.9-beta+landmarks.boats.purple.5.jeb.3.lantern.1.coop.9.totems.6.brightness.4.chat-en.1.cleanup.1",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -138,11 +138,11 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/RoomMenus.lua",
-      "SHA256": "f7f3df1f044d305d49df199de465c49fe6e894044d801b5588212b610379ebaa"
+      "SHA256": "ad1724f40aa8ab0b422f0bcafa0160619232687b852af90b485c20a663c23f58"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ModGuide.lua",
-      "SHA256": "dfb04c1077b8251811bf12791ed2a5c67377b546b10ee6d1cac4ff071df043f2"
+      "SHA256": "477e28be1c96360bd8917c0d53c84d7301c0e5aa33cb00951565540020e76e37"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/LocalBrightness.lua",
@@ -166,7 +166,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/TotemControls.lua",
-      "SHA256": "31e224a2196ef6e6d9f0433881c489bc6c6183aecc953ad55dceb7ff72403aa6"
+      "SHA256": "3085a0c275052bd425adb4aa900ce687dd04256dd7f4330b818f2e82085c5dbc"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/UiText.lua",
