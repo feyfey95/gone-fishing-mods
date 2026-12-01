@@ -6,6 +6,7 @@ return function(config)
     local lines = {}
     local function enabled(name) return config[name] and config[name].enabled end
     local function line(text) lines[#lines+1] = text end
+    if enabled("LocalBrightness") then line("0　亮度依序切換 原版 → 較亮 → 高亮，只影響自己的畫面") end
     if enabled("PlayerMovement") then
         local m = config.PlayerMovement
         local speeds = {}
