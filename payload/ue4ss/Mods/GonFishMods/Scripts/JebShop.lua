@@ -1,8 +1,9 @@
 local P = require("GonFishPlayers")
 local Shop = {}
+-- name: English label for chat messages. Shop rows and the Esc guide use UiText.Jeb.
 Shop.Items = {
-    {id="musket", name="Musket", price=200, description="Pick up one musket at the shack counter", data="DA_MusketGun", icon="/Game/LakeMONSTER/Harpoon/musketPicNoBg.musketPicNoBg", path="/Game/LakeMONSTER/Harpoon/BP_MusketPickupable.BP_MusketPickupable_C"},
-    {id="heart", name="Whole Heart", price=6666, description="Pick up one whole heart at the shack counter", data="DA_FishHeart", icon="/Game/Inventory/Pickups/Actors/FishesPhysical/OnhOok/Heart/HeartUI.HeartUI", path="/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish_Heart.BP_Fish_Heart_C"},
+    {id="musket", name="Musket", price=200, data="DA_MusketGun", icon="/Game/LakeMONSTER/Harpoon/musketPicNoBg.musketPicNoBg", path="/Game/LakeMONSTER/Harpoon/BP_MusketPickupable.BP_MusketPickupable_C"},
+    {id="heart", name="Whole Heart", price=6666, data="DA_FishHeart", icon="/Game/Inventory/Pickups/Actors/FishesPhysical/OnhOok/Heart/HeartUI.HeartUI", path="/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish_Heart.BP_Fish_Heart_C"},
 }
 
 local traderPath = "/Game/Characters/CabinCarpenter/BP_CabinMerchant.BP_CabinMerchant_C"

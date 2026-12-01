@@ -5,7 +5,9 @@ local types={
     {id=52,label="Fish Frenzy",prefix="FishFrenzyTotem",actor="BP_FishFrenzyTotem_C",effect="Totem_FishFrenzyModifer"},
 }
 local gsPath="/Game/GameState/BP_GameState.BP_GameState_C"
+local lastMessage,messageSerial="",0
 local function note(msg)
+    lastMessage,messageSerial=tostring(msg),messageSerial+1
     print("[TotemControls] "..msg.."\n")
     GonFishModAPI.SendLocalChatMessage("Totem",msg,{R=0.65,G=0.85,B=1,A=1})
 end
@@ -179,6 +181,40 @@ return function(config)
         state:ForceNetUpdate()
         note(old.label.." -> "..new.label..": save and reload the map. Apply custom multipliers after reloading")
     end
+    -- Shared by the hotkeys and the Esc panel (RoomMenus): one selection state,
+    -- and the same apply/replace paths with their authority and rollback checks.
+    GonFishTotems={
+        Types=types,
+        Selection=function()
+            return {type=index,level=level,mode=mode,source=sourceIndex,modes=modes()}
+        end,
+        SelectType=function(i)
+            if types[i] and i~=index then index,mode=i,1 end
+        end,
+        SelectLevel=function(l)
+            if type(l)=="number" and l>=0 and l<=3 and l%1==0 then level=l end
+        end,
+        SelectMode=function(m)
+            if modes()[m]~=nil then mode=m end
+        end,
+        SelectSource=function(i)
+            if types[i] then sourceIndex=i end
+        end,
+        Apply=function() return apply() end,
+        Replace=function() return replace() end,
+        LastMessage=function() return lastMessage,messageSerial end,
+        -- Read-only host snapshot for display; nil when not host in a map.
+        Current=function()
+            local world,_,state=host()
+            if not world then return nil end
+            local list={}
+            for i,kind in ipairs(types) do
+                list[i]={placed=P.Read(state,kind.prefix.."Bought?")==true and actors(world,kind)>0,
+                    level=P.Read(state,kind.prefix.."Level"),effect=P.Read(state,kind.effect)}
+            end
+            return list
+        end,
+    }
     local function bind(key,fn)
         GonFishModAPI.BindGameThreadKey(key,fn,{ModifierKey.CONTROL})
     end

@@ -1,0 +1,29 @@
+-- Text shown only inside UMG widgets (Esc guide panel, Jeb's shop rows).
+-- UMG renders Chinese; the in-game chat does not, so chat messages must keep
+-- using the English names in JebShop.Items and TotemControls.
+return {
+    GuideTitle = "MOD 操作一覽",
+    Jeb = {
+        musket = {name = "火槍", description = "在小屋櫃台領取一把火槍"},
+        heart = {name = "完整心臟", description = "在小屋櫃台領取一顆完整心臟"},
+    },
+    BuyTip = function(name, price) return "購買" .. name .. "，" .. price .. " 金幣" end,
+    Totem = {
+        Title = "圖騰調整（房主）",
+        HostOnly = "僅房主可在遊戲地圖中調整圖騰",
+        Types = {[50] = "利維坦", [51] = "黃金漁獲", [52] = "狂熱魚群"},
+        Current = "目前",
+        NotPlaced = "未放置",
+        Type = "種類",
+        Level = "等級",
+        Effect = "效果",
+        NativeEffect = "原生",
+        FrenzyHint = "狂熱魚群的倍率越小，咬鉤越快",
+        Apply = "套用",
+        ApplyHint = "未放置時由原生流程生成後設定；已放置時調整等級與效果",
+        Source = "替換來源",
+        Replace = "確認替換",
+        ReplaceHint = "把已放置的來源圖騰換成上方選擇的種類；儲存並重讀地圖後生效",
+        Result = "結果",
+    },
+}

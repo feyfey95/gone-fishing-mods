@@ -75,4 +75,26 @@ assert(gi.Gold==777 and state.Day==14 and state.TotemAmount==4 and #state.tempTo
 world=obj({});state.TotemAmount=1
 press(122);press(122);press(122);press(122);press(123);place(52);flush()
 assert(calls==2 and gi.totemsIDS[3]==52 and state.Totem_FishFrenzyModifer==0.4)
+-- Esc panel API: same selection state as the hotkeys, same apply path.
+local api=assert(GonFishTotems)
+local s=api.Selection(); assert(s.type==3 and s.mode==5 and #s.modes==5 and s.modes[5]==0.4)
+local cur=api.Current()
+assert(cur[3].placed and cur[3].level==1 and cur[3].effect==0.4 and not cur[1].placed and not cur[2].placed,"current snapshot")
+api.SelectLevel(3); api.SelectMode(2)
+api.SelectLevel(4); api.SelectLevel(1.5); api.SelectMode(9); api.SelectType(9)
+s=api.Selection(); assert(s.type==3 and s.level==3 and s.mode==2,"out-of-range selections ignored")
+api.SelectType(3); assert(api.Selection().mode==2,"re-selecting the same type keeps the effect")
+local _,before=api.LastMessage()
+api.Apply()
+local message,after=api.LastMessage()
+assert(after==before+1 and message:find("native level 3",1,true) and not message:find('[\128-\255]'))
+assert(state.FishFrenzyTotemLevel==3 and gi.FishFrenzyTotemLevel==3 and state.Totem_FishFrenzyModifer==0.75 and calls==2)
+press(120); assert(api.Selection().type==1 and api.Selection().mode==1,"hotkey and panel share selection")
+api.SelectType(2); assert(api.Selection().mode==1 and #api.Selection().modes==4)
+api.SelectSource(3); assert(api.Selection().source==3)
+owner.authority=false
+assert(api.Current()==nil); api.Apply(); assert(select(1,api.LastMessage()):find("Host only",1,true))
+api.Replace(); assert(calls==2 and gi.totemsIDS[3]==52,"non-host replace refused")
+owner.authority=true
+print("Esc panel totem API: shared selection, bounds, snapshot, apply and host-only refusal PASS")
 print("Totem authority, native levels, modifiers, delayed spawn, deduplication, capacity and one-for-one replacement PASS")

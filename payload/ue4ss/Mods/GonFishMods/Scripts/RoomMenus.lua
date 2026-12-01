@@ -1,6 +1,7 @@
 local P = require("GonFishPlayers")
 local Shop = require("JebShop")
 local guideText = require("ModGuide")
+local Text = require("UiText")
 
 local function widget(menu, name)
     local class = StaticFindObject("/Script/UMG."..name)
@@ -51,9 +52,9 @@ local function shopControls(menu, parent)
         local icon=P.Read(data,"ObjectImage")
         if not P.Valid(icon) then icon=asset(item.icon) end
         assert(P.Valid(icon),"missing inventory icon for "..item.id)
-        row.ItemName:SetText(FText(item.name))
+        row.ItemName:SetText(FText(Text.Jeb[item.id].name))
         row.ItemCost:SetText(FText(tostring(item.price)))
-        row.ItemDescr:SetText(FText(item.description))
+        row.ItemDescr:SetText(FText(Text.Jeb[item.id].description))
         row.ItemIcon:SetBrushFromTexture(icon,false)
         -- Keep the cabin's actual row artwork. Route input above it so vanilla
         -- one-time upgrade grants never run for these repeatable purchases.
@@ -62,7 +63,7 @@ local function shopControls(menu, parent)
         local overlay=widget(menu,"Overlay")
         overlay:AddChild(row)
         local button=widget(menu,"CheckBox")
-        button:SetToolTipText(FText("Buy "..item.name..", "..item.price.." gold"))
+        button:SetToolTipText(FText(Text.BuyTip(Text.Jeb[item.id].name,item.price)))
         button:SetRenderOpacity(0.01)
         local slot=overlay:AddChildToOverlay(button)
         slot:SetHorizontalAlignment(0)
@@ -94,12 +95,136 @@ local function canvas(menu)
     return result
 end
 
+-- Host totem editor inside the Esc guide. CheckBoxes act as radio options and
+-- push buttons (polled by the 150 ms menu timer, like the shop offers). All game
+-- changes go through GonFishTotems, the same paths as the Ctrl/Alt hotkeys.
+local function totemPanel(menu, box)
+    local api, T = GonFishTotems, Text.Totem
+    local function cell(w)
+        local text, shown
+        return {w=w,
+            text=function(s) if s~=text then text=s; w:SetText(FText(s)) end end,
+            show=function(v) if v~=shown then shown=v; w:SetVisibility(v and 0 or 1) end end}
+    end
+    local toggle = control(menu, T.Title)
+    box:AddChild(toggle)
+    local body = widget(menu,"VerticalBox")
+    box:AddChild(body)
+    body:SetVisibility(1)
+    local hostOnly = cell(label(menu, T.HostOnly))
+    body:AddChild(hostOnly.w)
+    local controls = cell(widget(menu,"VerticalBox"))
+    body:AddChild(controls.w)
+    local function text(wrap)
+        local c = cell(label(menu, ""))
+        if wrap then c.w:SetAutoWrapText(true) end
+        controls.w:AddChild(c.w)
+        return c
+    end
+    local current = text(true)
+    local function row(title)
+        local r = widget(menu,"HorizontalBox")
+        if title then r:AddChild(label(menu, title.."  ")) end
+        controls.w:AddChild(r)
+        return r
+    end
+    local function radio(title, names)
+        local r, group = row(title), {}
+        for i, name in ipairs(names) do
+            local option = cell(label(menu, name))
+            local b = widget(menu,"CheckBox")
+            b:AddChild(option.w)
+            r:AddChild(b)
+            group[i] = {button=b, label=option, cell=cell(b)}
+        end
+        return group
+    end
+    local function button(title)
+        local b = control(menu, title)
+        row():AddChild(b)
+        return b
+    end
+    local names = {}
+    for i, kind in ipairs(api.Types) do names[i] = (T.Types[kind.id] or kind.label).."  " end
+    local types = radio(T.Type, names)
+    local levels = radio(T.Level, {"0  ","1  ","2  ","3  "})
+    local effects = radio(T.Effect, {"","","","",""})
+    local frenzy = text(false)
+    local applyButton = button(T.Apply)
+    text(true).text(T.ApplyHint)
+    local sources = radio(T.Source, names)
+    local replaceButton = button(T.Replace)
+    text(true).text(T.ReplaceHint)
+    local result = text(true)
+    -- A newly checked option selects it; then every option mirrors the selection.
+    local function pick(group, selected, choose)
+        for i, option in ipairs(group) do
+            if i ~= selected and option.button:IsChecked() then choose(i); return end
+        end
+    end
+    local function mirror(group, selected)
+        for i, option in ipairs(group) do
+            if option.button:IsChecked() ~= (i == selected) then option.button:SetIsChecked(i == selected) end
+        end
+    end
+    local function press(b, action)
+        if not b:IsChecked() then return false end
+        b:SetIsChecked(false)
+        local ok, err = pcall(action)
+        if not ok then
+            print("[RoomMenus] totem "..tostring(err).."\n")
+            result.text("Error: "..tostring(err))
+        end
+        return true
+    end
+    local function number(v) return string.format("%g", v) end
+    local open, ticks, serial = false, 0, nil
+    return function(ctx)
+        local checked = toggle:IsChecked()
+        if checked ~= open then body:SetVisibility(checked and 0 or 1); open = checked end
+        if not open then return end
+        local host = ctx.IsAuthority == true
+        hostOnly.show(not host)
+        controls.show(host)
+        if not host then return end
+        local s = api.Selection()
+        pick(types, s.type, api.SelectType)
+        pick(levels, s.level + 1, function(i) api.SelectLevel(i - 1) end)
+        pick(effects, s.mode, api.SelectMode)
+        pick(sources, s.source, api.SelectSource)
+        local acted = press(applyButton, api.Apply)
+        acted = press(replaceButton, api.Replace) or acted
+        s = api.Selection()
+        mirror(types, s.type); mirror(levels, s.level + 1); mirror(effects, s.mode); mirror(sources, s.source)
+        for i, option in ipairs(effects) do
+            local v = s.modes[i]
+            option.cell.show(v ~= nil)
+            if v ~= nil then option.label.text((v == false and T.NativeEffect or ("x"..number(v))).."  ") end
+        end
+        frenzy.show(api.Types[s.type].id == 52)
+        frenzy.text(T.FrenzyHint)
+        local message, n = api.LastMessage()
+        if n ~= serial then serial = n; result.text(n > 0 and (T.Result..": "..message) or "") end
+        ticks = ticks + 1
+        if acted or ticks % 7 == 1 then
+            local list, parts = api.Current(), {}
+            for i, kind in ipairs(api.Types) do
+                local c = list and list[i]
+                local state = not c and "-" or not c.placed and T.NotPlaced
+                    or ("Lv"..tostring(c.level).." x"..(type(c.effect) == "number" and number(c.effect) or "?"))
+                parts[i] = (T.Types[kind.id] or kind.label).." "..state
+            end
+            current.text(T.Current..": "..table.concat(parts, " | "))
+        end
+    end
+end
+
 local function guide(menu, parent)
     local group = widget(menu,"Border")
     group:SetBrushColor({R=0.025,G=0.035,B=0.048,A=0.96})
     local box = widget(menu,"VerticalBox")
     group:AddChild(box)
-    local toggle = control(menu,"MOD 操作一覽")
+    local toggle = control(menu,Text.GuideTitle)
     box:AddChild(toggle)
     local area = widget(menu,"SizeBox")
     area:SetWidthOverride(440)
@@ -111,6 +236,8 @@ local function guide(menu, parent)
     area:AddChild(scroll)
     box:AddChild(area)
     area:SetVisibility(1)
+    local totemConfig = GonFishModAPI.ModConfig and GonFishModAPI.ModConfig.TotemControls
+    local totem = GonFishTotems and totemConfig and totemConfig.enabled and totemPanel(menu, box)
     local slot = parent:AddChildToCanvas(group)
     local ok, err = pcall(function()
         slot:SetAnchors({Minimum={X=1,Y=0},Maximum={X=1,Y=0}})
@@ -121,12 +248,13 @@ local function guide(menu, parent)
     end)
     if not ok then group:RemoveFromParent(); error(err) end
     local expanded = false
-    return {group=group, update=function()
+    return {group=group, update=function(ctx)
         local checked = toggle:IsChecked()
         if checked ~= expanded then
             area:SetVisibility(checked and 0 or 1)
             expanded = checked
         end
+        if totem then totem(ctx) end
     end}
 end
 

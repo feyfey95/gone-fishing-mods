@@ -17,7 +17,10 @@ local timer
 function LoopInGameThreadWithDelay(_,fn) timer=fn end
 local settings=dofile(dir.."/../settings.lua")
 local receipt
-GonFishModAPI={ModConfig=settings,SendLocalChatMessage=function(_,message) receipt=message end}
+GonFishModAPI={ModConfig=settings,SendLocalChatMessage=function(_,message)
+    assert(not message:find('[\128-\255]'),'chat cannot render non-ASCII: '..message)
+    receipt=message
+end}
 local function widget(kind)
     local w=object({children={},shown=true,checked=false,kind=kind})
     function w:GetParent() return self.parent end
@@ -65,6 +68,7 @@ local function widget(kind)
 end
 function StaticConstructObject(kind,outer) assert(outer:IsValid()); return widget(kind) end
 local shop=require("JebShop")
+local Text=require("UiText")
 local renderGuide=require("ModGuide")
 local stock=widget(); stock:AddChild(widget())
 local world=object()
@@ -109,7 +113,7 @@ assert(#canvas.children==1 and #stock.children==2)
 local guide=canvas.children[1].children[1]; local toggle,body=guide.children[1],guide.children[2]
 assert(body.visibility==1); toggle.checked=true; timer(); assert(body.visibility==0)
 local text=body.children[1].children[1].text
-for _,token in ipairs({"7","8","F5","F6","F7","F8","Ctrl","Shift","木船","船速","虛式","Musket","6666","22:00","Perks","啤酒","賭場"}) do
+for _,token in ipairs({"7","8","F5","F6","F7","F8","Ctrl","Shift","木船","船速","虛式","火槍","完整心臟","6666","22:00","Perks","啤酒","賭場"}) do
     assert(text:find(token,1,true),token)
 end
 local rows=stock.children[2].children
@@ -118,7 +122,9 @@ assert(#rows==2)
 for i,price in ipairs({200,6666}) do
     local row=rows[i].children[1]
     offers[i]=rows[i].children[2]
-    assert(row.ItemCost.text==tostring(price) and row.ItemName.text==shop.Items[i].name)
+    local zh=Text.Jeb[shop.Items[i].id]
+    assert(row.ItemCost.text==tostring(price) and row.ItemName.text==zh.name and row.ItemDescr.text==zh.description)
+    assert(offers[i].tooltip==Text.BuyTip(zh.name,price) and zh.name:find('[\128-\255]'),'shop rows show Chinese names')
     assert(row.ItemIcon.texture==StaticFindObject(shop.Items[i].icon) and row.visibility==3)
     offers[i].checked=true; timer(); timer()
     assert(#spawned==i and spawned[i].class==StaticFindObject(shop.Items[i].path) and spawned[i].bReplicates)

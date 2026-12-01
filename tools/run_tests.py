@@ -21,12 +21,12 @@ for entry in manifest["Files"]:
 print("Package SHA256 checks PASS", flush=True)
 def run(*arguments):
     subprocess.run([args.lua, *map(str, arguments)], check=True, cwd=root)
-# In-game chat cannot render CJK text. Only the ESC guide panel (ModGuide and its title) may contain it.
+# In-game chat cannot render CJK text. Only UMG-only text files (Esc guide, UiText) may contain it.
 for path in sorted(payload.rglob("*.lua")):
-    if path.name == "ModGuide.lua":
+    if path.name in ("ModGuide.lua", "UiText.lua"):
         continue
     for number, line in enumerate(path.read_bytes().splitlines(), 1):
-        if not line.isascii() and "MOD \u64cd\u4f5c\u4e00\u89bd".encode("utf-8") not in line:
+        if not line.isascii():
             raise RuntimeError(f"Non-ASCII in-game text: {path.name}:{number}")
 print("In-game chat strings ASCII-only PASS", flush=True)
 run("-e", 'assert(_VERSION == "Lua 5.4", "Lua 5.4 required")')
@@ -46,6 +46,7 @@ run(root / "tests/KeyActionsRegression.lua", src)
 run(root / "tests/FloatingLanternRegression.lua", src)
 run(root / "tests/NightAndRotRegression.lua", src)
 run(root / "tests/TotemControlsRegression.lua", src)
+run(root / "tests/TotemPanelRegression.lua", src)
 with tempfile.TemporaryDirectory(prefix="gfm-landmarks-") as store:
     (Path(store) / "GONEfishing/Saved").mkdir(parents=True)
     run(root / "tests/LandmarkTravelRegression.lua", src, store)
