@@ -72,7 +72,9 @@ local calls,queue,last={},{},nil
 -- Read-only watchers: the module hooks the game's totem server functions.
 local hooks={}
 function RegisterHook(path,fn) hooks[path:match(":(.+)$")]=fn end
-local wipe=false
+-- "respawn": what the game did on the test map for the fourth totem (it calls
+-- RemoveAllTotems and every placed totem survives). "clear": others are lost.
+local fourthBranch=nil
 function state:SVR_TOTEMSPAWN(id,skip)
     assert(skip and owner.authority)
     calls[#calls+1]=id
@@ -80,9 +82,10 @@ function state:SVR_TOTEMSPAWN(id,skip)
     if #self.AllTotemSpawns==0 then self.AllTotemSpawns={1,2,3,4};self.AllTotemSpawnTransforms={1,2,3,4} end
     table.remove(self.AllTotemSpawnTransforms)
     self.TotemAmount=self.TotemAmount+1
-    if wipe then
-        -- Simulated RemoveAllTotems branch: every other totem is cleared.
-        if hooks.RemoveAllTotems_SVR_Gamestate then hooks.RemoveAllTotems_SVR_Gamestate({get=function()return state end}) end
+    if fourthBranch and hooks.RemoveAllTotems_SVR_Gamestate then
+        hooks.RemoveAllTotems_SVR_Gamestate({get=function()return state end})
+    end
+    if fourthBranch=="clear" then
         for prefix in pairs(prefixes) do self[prefix.."Bought?"]=false end
     end
     for prefix,pid in pairs(prefixes) do if pid==id then self[prefix.."Bought?"]=true end end
@@ -136,17 +139,19 @@ local function fourthWorld()
     state.TotemAmount=3; state.AllTotemSpawns={1,2,3,4}; state.AllTotemSpawnTransforms={1}
     gi.totemsIDS={61,60,62}; state.tempTotems={61,60,62}
 end
-fourthWorld()
+-- As on the test map: the game calls RemoveAllTotems after the fourth spawn and
+-- every placed totem survives; that is not a removal, the level is applied.
+fourthWorld(); fourthBranch="respawn"
 api.SelectType(byId[63]); api.SelectLevel(1); api.Apply(); flush()
 assert(#calls==2 and calls[2]==63 and state.TotemAmount==4 and gi["SlowingMetabolismTotemBought?"] and gi.totemsIDS[4]==63)
-assert(last:find("native level 1",1,true),"fourth totem placed and set")
+assert(last:find("native level 1",1,true) and not last:find("Warning",1,true),"fourth totem placed and set")
 api.SelectType(byId[50]); api.Apply(); assert(#calls==2 and last:find("slots full",1,true),"no fifth totem")
--- If the game clears the other totems, nothing more is written and the host is told.
-fourthWorld(); wipe=true
+-- If the game really clears the other totems, no level is written and the host is told.
+fourthWorld(); fourthBranch="clear"
 api.SelectType(byId[63]); api.SelectLevel(2); api.Apply(); flush()
-assert(#calls==3 and last:find("Warning: the game removed other totems",1,true) and last:find("RemoveAllTotems",1,true))
+assert(#calls==3 and last:find("Warning: the game removed other totems",1,true) and last:find("Timeless Light",1,true))
 assert(gi.SlowingMetabolismTotemLevel==1,"no level written after a removal")
-wipe=false
+fourthBranch=nil
 -- Without the table, only rows observed in game remain (this double spells
 -- BountifulBaitTotem, so the table-less fallback finds five of them).
 package.loaded.TotemControls=nil

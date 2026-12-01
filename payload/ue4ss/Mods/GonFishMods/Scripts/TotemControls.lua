@@ -299,9 +299,10 @@ return function(config)
             if slots==0 then return note("No native totem spawn points on this map") end
         elseif #free==0 then return note("Native totem slots full") end
         if amount>=math.min(4,slots) then return note("Native totem slots full") end
-        -- The fourth totem uses the same native spawn. The game has a
-        -- RemoveAllTotems branch near four totems; record the placed set and
-        -- report if the game removes any of them.
+        -- The fourth totem uses the same native spawn. In game the fourth
+        -- SVR_TOTEMSPAWN is followed by RemoveAllTotems_SVR_Gamestate and the
+        -- placed set survives (observed on the test map), so only a lost
+        -- Bought? flag on another totem counts as a removal.
         local before={}
         for _,other in ipairs(catalog) do
             if other~=kind and P.Read(state,other.prefix.."Bought?")==true then before[#before+1]=other end
@@ -316,8 +317,13 @@ return function(config)
             for _,other in ipairs(before) do
                 if P.Read(s,other.prefix.."Bought?")~=true then lost[#lost+1]=other.label end
             end
-            if removals>removalsBefore then lost[#lost+1]="(RemoveAllTotems called)" end
+            if removals>removalsBefore then
+                print("[TotemControls] RemoveAllTotems ran during this spawn; other totems lost: "..#lost.."\n")
+            end
             return lost
+        end
+        local function removalWarning(lost)
+            return "Warning: the game removed other totems ("..table.concat(lost,", ").."); level not applied. Restore the save backup if unwanted"
         end
         local ok,err=pcall(function()state:SVR_TOTEMSPAWN(kind.id,true)end)
         if not ok then pending=nil;error(err) end
@@ -326,17 +332,20 @@ return function(config)
             local w,_,s,gi=host()
             if not P.Same(w,world) or not P.Same(s,state) then pending=nil;return end
             local ready=P.Read(s,kind.prefix.."Bought?")==true and (not kind.actor or actors(w,kind)==1)
-            local lost=lostOthers(s)
-            if #lost>0 then
-                pending=nil
-                return note("Warning: the game removed other totems ("..table.concat(lost,", ").."); nothing more changed. Restore the save backup if unwanted")
-            end
+            -- Judge removals only once the spawn settled, not mid-respawn.
             if ready then
                 pending=nil
                 sent[kind.id]=nil
+                local lost=lostOthers(s)
+                if #lost>0 then return note(removalWarning(lost)) end
                 return note(edit(s,gi,kind,requested,factor))
             end
-            if attempt>=20 then pending=nil;return note("Native totem spawn not confirmed; stopped waiting without resending") end
+            if attempt>=20 then
+                pending=nil
+                local lost=lostOthers(s)
+                if #lost>0 then return note(removalWarning(lost)) end
+                return note("Native totem spawn not confirmed; stopped waiting without resending")
+            end
             ExecuteInGameThreadWithDelay(250,function()
                 local success,reason=pcall(verify,attempt+1)
                 if not success then pending=nil;note("Error while confirming native spawn: "..tostring(reason)) end
@@ -390,7 +399,7 @@ return function(config)
         end
         stagedWorld=world
         state:ForceNetUpdate()
-        note(old.label.." -> "..new.label..": save and reload the map. Apply custom multipliers after reloading")
+        note(old.label.." -> "..new.label..": takes effect after the game saves at day end and the map reloads. Apply custom multipliers after reloading")
     end
     local function cycleType()
         prepare()

@@ -35,6 +35,7 @@ local function widget(kind)
         return slot
     end
     for _,n in ipairs({"SetBrushColor","SetWidthOverride","SetHeightOverride","SetAutoWrapText"}) do w[n]=function() end end
+    function w:SetMaxDesiredWidth(v) self.maxWidth=v end
     function w:SetText(s) self.text=s; self.writes=(self.writes or 0)+1 end
     function w:SetVisibility(v) self.visibility=v end
     function w:IsChecked() return self.checked end
@@ -92,7 +93,9 @@ local Text=require("UiText")
 require("RoomMenus")()
 timer()
 local box=canvas.children[1].children[1]
-local totemToggle,body=box.children[3],box.children[4]
+local totemToggle,frame=box.children[3],box.children[4]
+local body=frame.children[1]
+assert(frame.maxWidth and frame.maxWidth<=800,"totem panel width is capped so long text wraps")
 assert(totemToggle.children[1].text==Text.Totem.Title and body.visibility==1,"panel collapsed by default")
 assert(#calls==0,"collapsed panel reads nothing")
 local hostOnly,loading,controls=body.children[1],body.children[2],body.children[3]
