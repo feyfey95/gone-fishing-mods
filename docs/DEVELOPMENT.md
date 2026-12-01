@@ -1,6 +1,6 @@
-# 0.8 開發與驗證
+# 開發與驗證
 
-公開版保留 PlayerMovement、MultiplayerBridge、ForceEnablePerks、FasterBeerDrinking、RemoteGambling。loader 白名單與無功能升級佔位檔維持；公開版不綁F1/F6～F9。
+loader 只載入白名單中的模組；已移除的舊模組保留無功能升級佔位檔，避免舊版設定重新啟用。以下多人同步與修正紀錄沿用 0.8 協定。
 
 ## 同步與移動
 
@@ -14,7 +14,7 @@ ChatControlFilter只隱藏固定協定的UI widget，保留普通聊天；支援
 
 ## 房間級賭博
 
-房主AllowRemoteMaxWin必須明確開啟。任一有效連線peer的MaxWin為true時，RoomMaxWin成立；公開版本機不提供熱鍵。全部關閉或失效才結束。公開host只接受此布林能力，重抽／hotspot仍強制中性。
+房主AllowRemoteMaxWin必須明確開啟。任一有效連線peer同步狀態的MaxWin為true時，RoomMaxWin成立；全部關閉或失效才結束。host只接受此布林能力，同步狀態中的其他欄位一律以中性值處理。
 
 Native仍只註冊ScaleFishCompeteServer的UFunction位址。0.7的AddFunctionObjectScope偏移參數新增字串none，代表函式scope不讀Object名稱或FishOwner blob；舊數字偏移模式保留。ProcessEvent與最近匹配的Blueprint caller frame都能建立scope，完成與例外後清理。其他函式RNG不受影響；沒有把所有RandomFloat全域改大。Lua未取得新DLL時none註冊會拒絕，不能只更新Lua。
 

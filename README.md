@@ -1,4 +1,4 @@
-# GONE Fishing Mods — 公開版
+# GONE Fishing Mods
 
 基於 [k-Knight/gone-fishing-mods](https://github.com/k-Knight/gone-fishing-mods) 修改的非官方社群模組。
 
@@ -9,7 +9,7 @@
 1. 點選 **Code → Download ZIP**，完整解壓縮。
 2. 完整關閉遊戲，執行 `Install.cmd`。
 3. 貼上 `GONEfishing\Binaries\Win64` 完整路徑，確認出現 `Installed and verified`。
-4. 房主與朋友使用相同公開版，在全員同意的私人房間測試。客戶端應顯示 `Multiplayer sync connected`。
+4. 房主與朋友使用相同版本，在全員同意的私人房間測試。客戶端應顯示 `Multiplayer sync connected`。
 
 詳見 [安裝、還原與測試](docs/INSTALL_zh-TW.md)。更新後必須完整重開遊戲，勿用 Ctrl+R 熱重載。
 
