@@ -1,13 +1,21 @@
 local P=require("GonFishPlayers")
--- Rows verified in game: DT_Totems ItemID, placed actor class and effect field.
--- Every other DT_Totems row is read at runtime. Its actor class and effect field
--- are not verified yet, so it offers native levels only and its Bought? flag
--- tells whether it is placed.
-local known={
-    LeviathansTotem={id=50,label="Leviathan",actor="BP_TotemOfTheLeviathan_C",effect="Totem_BigFishModifier",factors={1.25,1.50,2.00}},
-    GoldenCatchTotem={id=51,label="Golden Catch",actor="BP_GoldenCatchTotem_C",effect="Totem_GoldenCatchValueModifer",factors={1.25,1.50,2.00}},
-    FishFrenzyTotem={id=52,label="Fish Frenzy",actor="BP_FishFrenzyTotem_C",effect="Totem_FishFrenzyModifer",factors={0.75,0.50,0.25}},
-}
+-- Rows observed in game (DT_Totems ItemID, placed actor class, effect field):
+--  50-52: verified earlier on TheJungle.
+--  53: Totem_DaylightLengthModifier moved 1.55->1.3 on a level 3->1 apply (Proto test map).
+--  54: Totem_BaitSpawnMultiplier was the only modifier off 1.0 (0.8) at level 3; lower is stronger.
+--  55: placed at level 3 with every known modifier at 1.0, so its effect field is unknown.
+-- Rows not listed here, or whose ItemID differs, offer native levels only; their
+-- Bought? flag tells whether they are placed. Keys are lower-case row names
+-- because DT_Totems spells one row "BountifulBaitTOtem".
+local known={}
+for _,k in ipairs({
+    {prefix="LeviathansTotem",id=50,label="Leviathan",actor="BP_TotemOfTheLeviathan_C",effect="Totem_BigFishModifier",factors={1.25,1.50,2.00}},
+    {prefix="GoldenCatchTotem",id=51,label="Golden Catch",actor="BP_GoldenCatchTotem_C",effect="Totem_GoldenCatchValueModifer",factors={1.25,1.50,2.00}},
+    {prefix="FishFrenzyTotem",id=52,label="Fish Frenzy",actor="BP_FishFrenzyTotem_C",effect="Totem_FishFrenzyModifer",factors={0.75,0.50,0.25},lower=true},
+    {prefix="TimelessLightTotem",id=53,label="Timeless Light",actor="BP_TimelessLightTotem_C",effect="Totem_DaylightLengthModifier",factors={1.55,1.75,2.00}},
+    {prefix="BountifulBaitTOtem",id=54,label="Bountiful Bait",actor="BP_BountifulBaitTotem_C",effect="Totem_BaitSpawnMultiplier",factors={0.80,0.60,0.40},lower=true},
+    {prefix="GildedFlowTotem",id=55,label="Gilded Flow",actor="BP_GildedFlowTotem_C"},
+}) do known[k.prefix:lower()]=k end
 local modifierFields={"Totem_BigFishModifier","Totem_GoldenCatchValueModifer","Totem_FishFrenzyModifer",
     "Totem_BaitSpawnMultiplier","Totem_QuotaModifier","Totem_UpgradeCostModifier","Totem_DaylightLengthModifier"}
 local tablePath="/Game/Characters/Trader/DT_Totems.DT_Totems"
@@ -105,28 +113,30 @@ local function buildCatalog(state)
         local id,prefix=row.id,row.prefix
         if type(id)=="number" and id%1==0 and not seen[id] and type(prefix)=="string"
             and type(P.Read(state,prefix.."Level"))=="number" and type(P.Read(state,prefix.."Bought?"))=="boolean" then
-            local k=known[prefix]
-            local verified=k~=nil and k.id==id
-            local label=verified and k.label or ascii(row.eng)
+            local k=known[prefix:lower()]
+            if k and k.id~=id then k=nil end
+            local label=k and k.label or ascii(row.eng)
             if label=="" then label=prefix end
-            list[#list+1]={id=id,prefix=prefix,label=label,zh=row.zh,description=row.description,verified=verified,
-                actor=verified and k.actor or nil,effect=verified and k.effect or nil,factors=verified and k.factors or nil}
+            -- verified: the effect field is known, so custom multipliers are offered.
+            list[#list+1]={id=id,prefix=prefix,label=label,zh=row.zh,description=row.description,
+                verified=k~=nil and k.effect~=nil,actor=k and k.actor,effect=k and k.effect,factors=k and k.factors,lower=k and k.lower}
             seen[id]=true
         end
     end
     if #list==0 then
-        -- Table unavailable: fall back to the three rows verified in game.
-        for prefix,k in pairs(known) do
-            if type(P.Read(state,prefix.."Level"))=="number" then
-                list[#list+1]={id=k.id,prefix=prefix,label=k.label,verified=true,actor=k.actor,effect=k.effect,factors=k.factors}
+        -- Table unavailable: fall back to the rows observed in game.
+        for _,k in pairs(known) do
+            if type(P.Read(state,k.prefix.."Level"))=="number" then
+                list[#list+1]={id=k.id,prefix=k.prefix,label=k.label,verified=k.effect~=nil,actor=k.actor,effect=k.effect,factors=k.factors,lower=k.lower}
             end
         end
-        if rows==nil then print("[TotemControls] totem table unavailable ("..tostring(why).."); using verified types only\n") end
+        if rows==nil then print("[TotemControls] totem table unavailable ("..tostring(why).."); using observed types only\n") end
     end
     table.sort(list,function(a,b)return a.id<b.id end)
     for _,kind in ipairs(list) do
         print("[TotemControls] catalog id="..kind.id.." row="..kind.prefix.." label="..kind.label
-            ..(kind.verified and " verified" or " effect-field=unverified").."\n")
+            ..(kind.effect and (" effect="..kind.effect) or " effect-field=unverified")
+            ..(kind.actor and (" actor="..kind.actor) or " actor=unverified").."\n")
     end
     return list
 end
@@ -149,14 +159,36 @@ return function(config)
         return 1
     end
     local function current() return catalog[indexOf(selectedId)] end
+    -- Read-only evidence: log the game's own totem server calls (vanilla placement
+    -- and the RemoveAllTotems branch the game may take at four totems).
+    local watched,removals=false,0
+    local function watchNative()
+        if watched then return end
+        watched=true
+        for _,fn in ipairs({"SVR_TOTEMSPAWN","SVR_UpdateTotem","RemoveAllTotems_SVR_Gamestate"}) do
+            local ok,err=pcall(RegisterHook,gsPath..":"..fn,function(self,...)
+                if fn=="RemoveAllTotems_SVR_Gamestate" then removals=removals+1 end
+                local args={}
+                for i,param in ipairs({...}) do
+                    local read,value=pcall(function()return param:get()end)
+                    args[i]=tostring(read and value or param)
+                end
+                local okState,gs=pcall(function()return self:get()end)
+                print("[TotemControls] native "..fn.."("..table.concat(args,",")..") TotemAmount="
+                    ..tostring(okState and P.Read(gs,"TotemAmount")).."\n")
+            end)
+            print("[TotemControls] watching "..fn..": "..(ok and "registered" or ("unavailable "..tostring(err))).."\n")
+        end
+    end
     local function prepare()
         local world,pc,state,instance=host()
-        if world then ensureCatalog(state) end
+        if world then ensureCatalog(state);watchNative() end
         return world,pc,state,instance
     end
-    -- Raw factors provide transparent values for each native modifier. A
-    -- smaller frenzy interval means faster bites; the other factors grow.
-    -- Rows without a verified effect field offer the native effect only.
+    -- Raw factors provide transparent values for each native modifier. For
+    -- kinds marked lower (frenzy interval, bait spawn) a smaller value is
+    -- stronger; the other factors grow. Rows without a known effect field
+    -- offer the native effect only.
     local function modes(kind)
         kind=kind or current()
         local values={false}
@@ -267,11 +299,26 @@ return function(config)
             if slots==0 then return note("No native totem spawn points on this map") end
         elseif #free==0 then return note("Native totem slots full") end
         if amount>=math.min(4,slots) then return note("Native totem slots full") end
-        if amount>=3 then return note("Place a 4th totem the normal way, then adjust its level and effect here") end
+        -- The fourth totem uses the same native spawn. The game has a
+        -- RemoveAllTotems branch near four totems; record the placed set and
+        -- report if the game removes any of them.
+        local before={}
+        for _,other in ipairs(catalog) do
+            if other~=kind and P.Read(state,other.prefix.."Bought?")==true then before[#before+1]=other end
+        end
+        local removalsBefore=removals
         local requested=level
         local ticket={state=state}
         pending,sent[kind.id]=ticket,true
         print("[TotemControls] SVR_TOTEMSPAWN id="..kind.id.." amount="..amount.." listed="..#spawns.." free="..#free.." points="..slots.."\n")
+        local function lostOthers(s)
+            local lost={}
+            for _,other in ipairs(before) do
+                if P.Read(s,other.prefix.."Bought?")~=true then lost[#lost+1]=other.label end
+            end
+            if removals>removalsBefore then lost[#lost+1]="(RemoveAllTotems called)" end
+            return lost
+        end
         local ok,err=pcall(function()state:SVR_TOTEMSPAWN(kind.id,true)end)
         if not ok then pending=nil;error(err) end
         local function verify(attempt)
@@ -279,6 +326,11 @@ return function(config)
             local w,_,s,gi=host()
             if not P.Same(w,world) or not P.Same(s,state) then pending=nil;return end
             local ready=P.Read(s,kind.prefix.."Bought?")==true and (not kind.actor or actors(w,kind)==1)
+            local lost=lostOthers(s)
+            if #lost>0 then
+                pending=nil
+                return note("Warning: the game removed other totems ("..table.concat(lost,", ").."); nothing more changed. Restore the save backup if unwanted")
+            end
             if ready then
                 pending=nil
                 sent[kind.id]=nil

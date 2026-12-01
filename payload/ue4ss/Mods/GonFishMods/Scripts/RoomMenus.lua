@@ -161,7 +161,7 @@ local function totemPanel(menu, box)
     local levels = radio(section(), T.Level, {"0  ","1  ","2  ","3  "})
     local effects = radio(section(), T.Effect, {"","","","",""})
     local frenzy = text(false)
-    frenzy.text(T.FrenzyHint)
+    frenzy.text(T.LowerHint)
     local applyButton = button(T.Apply)
     text(true).text(T.ApplyHint)
     local sourceArea = section()
@@ -229,7 +229,7 @@ local function totemPanel(menu, box)
         local kind = catalog[s.type]
         info.text(name(kind).." ("..kind.label..")"..(kind.description and kind.description ~= "" and ("\n"..kind.description) or ""))
         unverified.show(not kind.verified)
-        frenzy.show(kind.id == 52)
+        frenzy.show(kind.lower == true)
         local message, n = api.LastMessage()
         if n ~= serial then serial = n; result.text(n > 0 and (T.Result..": "..message) or "") end
         ticks = ticks + 1

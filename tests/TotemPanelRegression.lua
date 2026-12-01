@@ -60,7 +60,7 @@ StaticFindObject("/Script/Engine.Default__GameplayStatics").GetGameState=functio
 local ready=false
 local catalog={
     {id=50,label="Leviathan",verified=true},{id=51,label="Golden Catch",verified=true},
-    {id=52,label="Fish Frenzy",verified=true},
+    {id=52,label="Fish Frenzy",verified=true,lower=true},
     {id=60,label="Timeless Light",zh="GAME-ZH-60",description="DESC-60",verified=false},
     {id=61,label="Gilded Flow",zh="GAME-ZH-61",verified=false},
     {id=62,label="Bountiful Bait",zh="GAME-ZH-62",verified=false},

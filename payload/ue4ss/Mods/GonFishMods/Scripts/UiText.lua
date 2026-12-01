@@ -11,8 +11,9 @@ return {
     Totem = {
         Title = "圖騰調整（房主）",
         HostOnly = "僅房主可在遊戲地圖中調整圖騰",
-        -- Other rows use the game's own DT_Totems name.
-        Types = {[50] = "利維坦", [51] = "黃金漁獲", [52] = "狂熱魚群"},
+        -- Traditional forms of the game's names; other rows use the DT_Totems name.
+        Types = {[50] = "利維坦", [51] = "黃金漁獲", [52] = "狂熱魚群",
+            [53] = "永晝之光", [54] = "魚餌豐收", [55] = "黃金湧流", [56] = "饑餓延緩"},
         Loading = "進入自己的世界後，會從遊戲資料表列出全部圖騰",
         Current = "目前",
         NotPlaced = "未放置",
@@ -22,7 +23,7 @@ return {
         Level = "等級",
         Effect = "效果",
         NativeEffect = "原生",
-        FrenzyHint = "狂熱魚群的倍率越小，咬鉤越快",
+        LowerHint = "此效果的倍率越小越強（與原生升級方向相同）",
         Apply = "套用",
         ApplyHint = "未放置時由原生流程生成後設定；已放置時調整等級與效果",
         Source = "替換來源",

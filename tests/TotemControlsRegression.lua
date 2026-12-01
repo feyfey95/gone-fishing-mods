@@ -63,7 +63,7 @@ assert(gi.totemsIDS[1]==222 and gi.totemsIDS[2]==50 and gi["LeviathansTotemBough
 assert(gi.LeviathansTotemLevel==1 and state.Totem_BigFishModifier==1.25)
 press(123);assert(#gi.totemsIDS==2 and calls==1 and state.Totem_BigFishModifier==1.25)
 press(122);press(122);press(122);press(123);assert(state.Totem_BigFishModifier==1.1)
-press(120);state.TotemAmount=3;press(123);assert(calls==1)
+press(120);state.TotemAmount=3;state.AllTotemSpawnTransforms={};press(123);assert(calls==1,"no free native slot")
 state.TotemAmount=4;press(123);assert(calls==1)
 press(123,"alt")
 assert(gi.totemsIDS[1]==222 and gi.totemsIDS[2]==51 and #gi.totemsIDS==2)
@@ -72,7 +72,7 @@ assert(not state["LeviathansTotemBought?"] and not gi["LeviathansTotemBought?"])
 assert(gi.GoldenCatchTotemLevel==1 and gi.LeviathansTotemLevel==1)
 press(120);press(123);assert(calls==1 and not gi["FishFrenzyTotemBought?"])
 assert(gi.Gold==777 and state.Day==14 and state.TotemAmount==4 and #state.tempTotems==1 and state.tempTotems[1]==222)
-world=obj({});state.TotemAmount=1
+world=obj({});state.TotemAmount=1;state.AllTotemSpawnTransforms={1,2,3}
 press(122);press(122);press(122);press(122);press(123);place(52);flush()
 assert(calls==2 and gi.totemsIDS[3]==52 and state.Totem_FishFrenzyModifer==0.4)
 -- Esc panel API: same selection state as the hotkeys, same apply path.

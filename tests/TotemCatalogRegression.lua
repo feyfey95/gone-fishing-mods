@@ -69,6 +69,10 @@ local actors={PlayerController={owner},TotemSpawnLocation_C=points,
 function FindAllOf(n) return assert(actors[n],n) end
 function IsInGameThread() return true end
 local calls,queue,last={},{},nil
+-- Read-only watchers: the module hooks the game's totem server functions.
+local hooks={}
+function RegisterHook(path,fn) hooks[path:match(":(.+)$")]=fn end
+local wipe=false
 function state:SVR_TOTEMSPAWN(id,skip)
     assert(skip and owner.authority)
     calls[#calls+1]=id
@@ -76,6 +80,11 @@ function state:SVR_TOTEMSPAWN(id,skip)
     if #self.AllTotemSpawns==0 then self.AllTotemSpawns={1,2,3,4};self.AllTotemSpawnTransforms={1,2,3,4} end
     table.remove(self.AllTotemSpawnTransforms)
     self.TotemAmount=self.TotemAmount+1
+    if wipe then
+        -- Simulated RemoveAllTotems branch: every other totem is cleared.
+        if hooks.RemoveAllTotems_SVR_Gamestate then hooks.RemoveAllTotems_SVR_Gamestate({get=function()return state end}) end
+        for prefix in pairs(prefixes) do self[prefix.."Bought?"]=false end
+    end
     for prefix,pid in pairs(prefixes) do if pid==id then self[prefix.."Bought?"]=true end end
 end
 function ExecuteInGameThreadWithDelay(_,f) queue[#queue+1]=f end
@@ -116,7 +125,30 @@ world=obj(); state.TotemAmount=0; state.AllTotemSpawns={}; state.AllTotemSpawnTr
 actors.TotemSpawnLocation_C={}
 api.SelectType(byId[60]); api.Apply()
 assert(#calls==1 and last:find("No native totem spawn points",1,true))
--- Without the table, only the three verified rows remain.
+assert(hooks.SVR_TOTEMSPAWN and hooks.RemoveAllTotems_SVR_Gamestate and hooks.SVR_UpdateTotem,"native totem calls are watched")
+-- Fourth totem: allowed through the native spawn while a native slot is free.
+local function fourthWorld()
+    world=obj(); actors.TotemSpawnLocation_C=points
+    for prefix in pairs(prefixes) do state[prefix.."Bought?"],gi[prefix.."Bought?"]=false,false end
+    for _,prefix in ipairs({"TimelessLightTotem","GildedFlowTotem","BountifulBaitTotem"}) do
+        state[prefix.."Bought?"],gi[prefix.."Bought?"]=true,true
+    end
+    state.TotemAmount=3; state.AllTotemSpawns={1,2,3,4}; state.AllTotemSpawnTransforms={1}
+    gi.totemsIDS={61,60,62}; state.tempTotems={61,60,62}
+end
+fourthWorld()
+api.SelectType(byId[63]); api.SelectLevel(1); api.Apply(); flush()
+assert(#calls==2 and calls[2]==63 and state.TotemAmount==4 and gi["SlowingMetabolismTotemBought?"] and gi.totemsIDS[4]==63)
+assert(last:find("native level 1",1,true),"fourth totem placed and set")
+api.SelectType(byId[50]); api.Apply(); assert(#calls==2 and last:find("slots full",1,true),"no fifth totem")
+-- If the game clears the other totems, nothing more is written and the host is told.
+fourthWorld(); wipe=true
+api.SelectType(byId[63]); api.SelectLevel(2); api.Apply(); flush()
+assert(#calls==3 and last:find("Warning: the game removed other totems",1,true) and last:find("RemoveAllTotems",1,true))
+assert(gi.SlowingMetabolismTotemLevel==1,"no level written after a removal")
+wipe=false
+-- Without the table, only rows observed in game remain (this double spells
+-- BountifulBaitTotem, so the table-less fallback finds five of them).
 package.loaded.TotemControls=nil
 StaticFindObject=function(path)
     if path=="/Game/Characters/Trader/DT_Totems.DT_Totems" then return nil end
@@ -125,5 +157,28 @@ StaticFindObject=function(path)
 end
 actors.DataTable={}
 require("TotemControls")({})
-assert(#GonFishTotems.Types()==3 and GonFishTotems.Types()[1].id==50)
-realPrint("DT_Totems catalog: all rows listed in ID order, unverified rows native-only, empty-world spawn, Bought?-based placement and replace, fallback PASS")
+assert(#GonFishTotems.Types()==5 and GonFishTotems.Types()[1].id==50 and GonFishTotems.Types()[4].id==53)
+-- Real DT_Totems IDs seen in game. UE4SS property names are case-insensitive
+-- (FName), which is how the misspelled row BountifulBaitTOtem reaches its fields.
+local function caseless(t)
+    return setmetatable(t,{__index=function(self,k)
+        if type(k)~="string" then return nil end
+        for key,v in pairs(self) do if type(key)=="string" and key:lower()==k:lower() then return v end end
+    end})
+end
+caseless(state); caseless(gi)
+rowsData={{"LeviathansTotem",50,"L"},{"TimelessLightTotem",53,"T"},{"BountifulBaitTOtem",54,"B"},
+    {"GildedFlowTotem",55,"G"},{"SlowingMetabolismTotem",56,"S"}}
+StaticFindObject=function(path)
+    if path=="/Game/Characters/Trader/DT_Totems.DT_Totems" then return dt end
+    if path=="/Script/Engine.Default__GameplayStatics" then return static end
+    return cls
+end
+package.loaded.TotemControls=nil
+require("TotemControls")({})
+local real={}; for _,k in ipairs(GonFishTotems.Types()) do real[k.id]=k end
+assert(real[53].effect=="Totem_DaylightLengthModifier" and real[53].verified and not real[53].lower and real[53].label=="Timeless Light")
+assert(real[54].effect=="Totem_BaitSpawnMultiplier" and real[54].lower and real[54].actor=="BP_BountifulBaitTotem_C")
+assert(real[55].actor=="BP_GildedFlowTotem_C" and not real[55].effect and not real[55].verified,"Gilded Flow effect field still unknown")
+assert(not real[56].effect and not real[56].actor and real[56].label=="S","Slowing Metabolism not observed yet")
+realPrint("DT_Totems catalog: all rows in ID order, observed effects for 53/54, native-only unknown rows, empty-world and fourth spawn, removal warning, fallback PASS")
