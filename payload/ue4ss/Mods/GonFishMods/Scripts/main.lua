@@ -1,6 +1,6 @@
 -- Explicit allowlist: old settings cannot re-enable modules removed from this edition.
 local supported = {
-    NightMusic=true, HollowPurple=true, RoomMenus=true, FloatingLantern=true,
+    NightMusic=true, NightVisibility=true, RottenFish=true, HollowPurple=true, RoomMenus=true, FloatingLantern=true,
     ForceEnablePerks=true, FasterBeerDrinking=true,
     PlayerMovement=true, MultiplayerBridge=true, RemoteGambling=true, LandmarkTravel=true, BoatSpeed=true, BoatSpawn=true,
 }

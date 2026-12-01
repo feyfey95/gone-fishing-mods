@@ -25,7 +25,7 @@ return function(config)
                             (movement.SpeedEnabled or (movement.Current and movement.Current.SpeedOriginal~=nil))
                         local bridge=GonFishMultiplayer
                         local state=bridge and bridge.Session and bridge.Session:StateFor(context.Controller)
-                        if not local_boost and not(state and state.Speed>0)then
+                        if not local_boost and not(state and state.Speed>0) and P.Read(context.Pawn,"sprintSpeed")~=750 then
                             perks.SetSprintSpeed(750,context.Pawn)
                         end
                         perks.SetHasFishWhisperer(true,context.Pawn)

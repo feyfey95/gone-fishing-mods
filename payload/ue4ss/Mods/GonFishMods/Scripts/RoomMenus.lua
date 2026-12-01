@@ -36,9 +36,38 @@ end
 local function shopControls(menu, parent)
     local group = widget(menu,"VerticalBox")
     local buttons = {}
+    local function asset(path)
+        local result=StaticFindObject(path)
+        if not P.Valid(result) then LoadAsset(path); result=StaticFindObject(path) end
+        return result
+    end
+    local factory=StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary")
+    local rowClass=asset("/Game/Characters/CabinCarpenter/WB_CabinUpgrade.WB_CabinUpgrade_C")
+    local pc=menu:GetOwningPlayer()
     for _, item in ipairs(Shop.Items) do
-        local button = control(menu,"購買"..item.name.."　"..item.price.." 金幣")
-        group:AddChild(button)
+        local row=factory:Create(pc,rowClass,pc)
+        assert(P.Valid(row),"could not create cabin shop row")
+        local data=asset("/Game/Inventory/Pickups/Data/"..item.data.."."..item.data)
+        local icon=P.Read(data,"ObjectImage")
+        if not P.Valid(icon) then icon=asset(item.icon) end
+        assert(P.Valid(icon),"missing inventory icon for "..item.id)
+        row.ItemName:SetText(FText(item.name))
+        row.ItemCost:SetText(FText(tostring(item.price)))
+        row.ItemDescr:SetText(FText(item.description))
+        row.ItemIcon:SetBrushFromTexture(icon,false)
+        -- Keep the cabin's actual row artwork. Route input above it so vanilla
+        -- one-time upgrade grants never run for these repeatable purchases.
+        row:SetVisibility(3)
+        row.BuyBtn.IsFocusable=false
+        local overlay=widget(menu,"Overlay")
+        overlay:AddChild(row)
+        local button=widget(menu,"CheckBox")
+        button:SetToolTipText(FText("購買"..item.name.."，"..item.price.." 金幣"))
+        button:SetRenderOpacity(0.01)
+        local slot=overlay:AddChildToOverlay(button)
+        slot:SetHorizontalAlignment(0)
+        slot:SetVerticalAlignment(0)
+        group:AddChild(overlay)
         buttons[item.id] = button
     end
     assert(P.Valid(parent:AddChild(group)), "shop list rejected offers")
@@ -115,8 +144,12 @@ return function()
     end
     local menus = {
         {field="EscMenu", class="WB_EscMenu_C", parent=canvas, build=guide},
-        {field="Shop", class="WB_Shop_C", parent=function(menu)
-            if Shop.IsJeb(P.Read(menu,"Trader")) then return P.Read(menu,"SB_Items") end
+        {field="CabinMerchantUI", class="WB_CabinMerchant_C", parent=function(menu)
+            local trader=P.Read(menu,"CabinTrader")
+            if Shop.IsJeb(trader) or (P.Valid(trader) and
+                P.Same(trader:GetClass(),StaticFindObject("/Game/Characters/CabinCarpenter/BP_HideOutCabinMerchant.BP_HideOutCabinMerchant_C"))) then
+                return P.Read(menu,"ItemDisplaySB")
+            end
         end, build=shopControls},
     }
     local controller, ticks = nil, 0

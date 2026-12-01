@@ -130,6 +130,13 @@ if arg[3] then
     GonFishPurpleFX=nil
     host_print("Member cast reaches host and both peers receive the authoritative visual cue PASS")
     tick(clients[2]);tick(clients[3])
+    -- Listen-server controller survives death while its character is removed.
+    local host=server.players[1]
+    local room=server.bridge.Session
+    host.cd.GetWorld=function() return server.world end
+    host.cd.Pawn=nil
+    tick(server)
+    assert(server.bridge.Ready and server.bridge.Session==room)
     local purchases={}
     GonFishJebPurchase=function(ctx,item)
         assert(active==server and not ctx.IsLocal)
@@ -147,10 +154,16 @@ if arg[3] then
         assert(not server.bridge.ReceiveServer(server.players[2].chat,prefix.." 2 heart 1"))
     end)
     assert(table.concat(purchases,",")=="2:musket,3:heart")
+    host.cd.Pawn=obj(server,{}, {GetWorld=function()return server.world end})
+    tick(server)
+    assert(server.bridge.Session==room)
     GonFishJebPurchase=nil
     host_print("Two members buy separately, duplicated requests, wrong sender and injected prices rejected PASS")
     request(2,"cabin",true)
     request(3,"cabin",false)
+    host.cd.Pawn=host.pawn;tick(server)
+    assert(server.bridge.Session==room)
+    host_print("Members can still buy and teleport while the host is unpossessed or spectating; respawn retains the session PASS")
     local member=server.players[3].pd
     assert(member.pos.X==20 and member.moves==1 and member.net)
     assert(not server.players[1].pd.moves and not server.players[2].pd.moves)
@@ -325,6 +338,10 @@ within(server,function()
     server.players[3].md.MaxWalkSpeed=100;server.players[3].md.MaxWalkSpeedCrouched=50;server.players[3].pd.JumpMaxCount=1
     guard(parameter(server.players[3].pawn))
     assert(server.players[3].md.MaxWalkSpeed==2000 and server.players[3].md.MaxWalkSpeedCrouched==750 and server.players[3].pd.JumpMaxCount>1000000,"game reset wins at movement boundary")
+    local speedHook=assert(server.hooks["/Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter.BP_ThirdPersonCharacter_C:MLTI_Speed"])
+    server.players[3].md.MaxWalkSpeed=450
+    speedHook(parameter(server.players[3].pawn))
+    assert(server.players[3].md.MaxWalkSpeed==2000,"native sprint update left a mismatched prediction speed")
 end)
 host_print("native movement boundary re-applies walk/crouch/jump before engine validation PASS")
 local key

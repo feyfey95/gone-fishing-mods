@@ -70,5 +70,7 @@ assert(p.md.MaxWalkSpeed==900 and p.md.JumpZVelocity==500 and p.pd.JumpMaxCount>
 t.key(Key.SEVEN);assert(t.module.SpeedMultiplier==5 and p.md.MaxWalkSpeed==900)
 confirmed={Speed=1500,JumpZ=500};t.tick();assert(p.md.MaxWalkSpeed==1500)
 t.key(Key.SEVEN);assert(not t.module.SpeedEnabled and p.md.MaxWalkSpeed==1500)
+t.module.AirJumpEnabled=false;t.tick()
+assert(p.pd.JumpMaxCount>1000000,"air jump reverted before the host confirmed OFF")
 confirmed={Speed=0,JumpZ=0};t.tick();assert(p.md.MaxWalkSpeed==300 and p.md.JumpZVelocity==420 and p.pd.JumpMaxCount==1)
 host_print("pending transitions retain last ACK; absolute server speed/jump and OFF restore PASS")

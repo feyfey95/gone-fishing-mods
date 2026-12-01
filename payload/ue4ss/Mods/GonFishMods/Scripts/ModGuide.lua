@@ -27,7 +27,9 @@ return function(config)
     line("")
     local offers = {}
     for _, item in ipairs(shop.Items) do offers[#offers+1] = item.name.." "..item.price end
-    line("杰布商店　點選固定商品，用房間金幣結帳，在櫃台取貨。"..table.concat(offers,"／").." 金幣")
+    line("杰布小屋　搖鈴呼叫杰布，點選商品後到小屋取貨。"..table.concat(offers,"／").." 金幣")
+    if enabled("NightVisibility") then line("夜晚照明　夜間自動稍微提亮，天亮後恢復") end
+    if enabled("RottenFish") then line("腐魚清理　已腐爛且剩 30 分以下的掉落魚會自動消失") end
     if enabled("NightMusic") then line("夜間音樂　遊戲內經過 22:00 自動播放，最晚 05:00 停止") end
     if enabled("ForceEnablePerks") then line("角色 Perks　自動啟用") end
     if enabled("FasterBeerDrinking") then line("喝啤酒　使用原本喝酒操作即可加速") end

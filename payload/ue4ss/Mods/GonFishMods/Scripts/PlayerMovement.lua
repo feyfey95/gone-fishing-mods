@@ -253,7 +253,7 @@ return function(config)
         local network_client=bridge and bridge.IsHost~=true
         local override=bridge and bridge.LocalMovementOverride()
         local speed_active=network_client and override and override.Speed>0 or (not network_client and M.SpeedEnabled)
-        local jump_active=network_client and M.AirJumpEnabled and override and override.JumpZ>0 or (not network_client and M.AirJumpEnabled)
+        local jump_active=network_client and override and override.JumpZ>0 or (not network_client and M.AirJumpEnabled)
 
         checked("speed", function()
 
@@ -278,7 +278,7 @@ return function(config)
                 if record.CrouchOriginal then
                     local target_crouch=record.CrouchOriginal*M.SpeedMultiplier
                     if network_client and override then target_crouch=override.Crouch or record.CrouchOriginal end
-                    if target_crouch>0 then movement.MaxWalkSpeedCrouched=target_crouch end
+                    if target_crouch>0 and movement.MaxWalkSpeedCrouched~=target_crouch then movement.MaxWalkSpeedCrouched=target_crouch end
                 end
                 local target = record.SpeedOriginal * M.SpeedMultiplier
                 if override and override.Speed>0 then target=override.Speed end

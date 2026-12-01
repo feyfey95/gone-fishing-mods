@@ -1,4 +1,6 @@
 return {
+    NightVisibility = {enabled=true},
+    RottenFish = {enabled=true},
     FloatingLantern = {enabled=true},
     RoomMenus = {enabled=true},
     NightMusic = {enabled=true},

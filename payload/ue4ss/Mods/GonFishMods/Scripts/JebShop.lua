@@ -1,22 +1,30 @@
 local P = require("GonFishPlayers")
 local Shop = {}
 Shop.Items = {
-    {id="musket", name="火槍", price=200, path="/Game/LakeMONSTER/Harpoon/BP_MusketPickupable.BP_MusketPickupable_C"},
-    {id="heart", name="完整心臟", price=6666, path="/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish_Heart.BP_Fish_Heart_C"},
+    {id="musket", name="火槍", price=200, description="在小屋櫃台領取一把火槍", data="DA_MusketGun", icon="/Game/LakeMONSTER/Harpoon/musketPicNoBg.musketPicNoBg", path="/Game/LakeMONSTER/Harpoon/BP_MusketPickupable.BP_MusketPickupable_C"},
+    {id="heart", name="完整心臟", price=6666, description="在小屋櫃台領取一顆完整心臟", data="DA_FishHeart", icon="/Game/Inventory/Pickups/Actors/FishesPhysical/OnhOok/Heart/HeartUI.HeartUI", path="/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish_Heart.BP_Fish_Heart_C"},
 }
 
-local traderPath = "/Game/Characters/Trader/BP_Trader.BP_Trader_C"
+local traderPath = "/Game/Characters/CabinCarpenter/BP_CabinMerchant.BP_CabinMerchant_C"
 function Shop.IsJeb(actor)
     return P.Valid(actor) and P.Same(actor:GetClass(), StaticFindObject(traderPath))
 end
 
 local function nearbyCounter(ctx, world)
     local pos = ctx.Pawn:K2_GetActorLocation()
-    for _, trader in ipairs(FindAllOf("BP_Trader_C") or {}) do
+    for _, trader in ipairs(FindAllOf("BP_CabinMerchant_C") or {}) do
         if Shop.IsJeb(trader) and P.Same(trader:GetWorld(), world) then
             local sphere = P.Read(trader, "Sphere")
-            local spot = P.Read(trader, "ItemSpawnPoint_SMALL")
-            if not P.Valid(spot) then spot = P.Read(trader, "ItemSpawnPoint") end
+            local cabin = trader:GetParentActor()
+            local spot = P.Read(cabin,"ItemDropPoint")
+            if not P.Valid(spot) then
+                for _, shack in ipairs(FindAllOf("BP_HideOutCabinMerchant_C") or {}) do
+                    if P.Valid(shack) and P.Same(shack:GetWorld(),world)
+                        and P.Same(P.Read(P.Read(shack,"BP_CabinMerchant"),"ChildActor"),trader) then
+                        spot=P.Read(shack,"ItemDropPoint"); break
+                    end
+                end
+            end
             if P.Valid(sphere) and P.Valid(spot) then
                 local center = sphere:K2_GetComponentLocation()
                 local radius = sphere:GetScaledSphereRadius() + 100

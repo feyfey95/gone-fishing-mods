@@ -36,10 +36,11 @@ return function(config)
             end
         end
         if not refresh then return cached end
-        local result,seen={},{}
+        local result,seen,byPawn={},{},{}
         local function add(ctx)
             if ctx and type(ctx.PlayerId)=="number"and ctx.PlayerId>=0 and not seen[ctx.Key]then
                 seen[ctx.Key]=true;ctx.Key=ctx.Key..":"..tostring(ctx.PlayerId);result[#result+1]=ctx
+                byPawn[P.Id(ctx.Pawn)]=ctx
             end
         end
         for _,ctx in ipairs(P.Contexts())do add(ctx)end
@@ -47,12 +48,12 @@ return function(config)
         if M.Session then
             for _,peer in pairs(M.Session.Peers)do add(P.FromController(peer.Controller))end
         end
-        M.ContextsCache=result;M.ContextsAt=now
+        M.ContextsCache=result;M.ContextsAt=now;M.ByPawn=byPawn
         return result
     end
     local function local_context()
         for _,ctx in ipairs(contexts())do
-            if ctx.IsLocal and P.Valid(P.Read(ctx.Pawn,"CharacterMovement"))then M.LocalController=ctx.Controller;return ctx end
+            if ctx.IsLocal and (ctx.IsAuthority or P.Valid(P.Read(ctx.Pawn,"CharacterMovement"))) then M.LocalController=ctx.Controller;return ctx end
         end
     end
     local function for_chat(component)
@@ -301,6 +302,7 @@ return function(config)
         local probe=M.Probe
         local pending=M.Pending[seq] or (probe and probe.Sequence==seq and probe.Signature)
         if not pending or pending~=fingerprint(local_state())then return false end
+        local previous=M.Ack
         M.Ack={Speed=speed,JumpZ=jump,Crouch=crouch,Signature=movement_signature(local_state())}
         M.LastAckAt=os.time();M.LastProbeAt=M.LastAckAt;M.Probe=nil
         M.LastPacket=nil
@@ -311,6 +313,10 @@ return function(config)
             end
         end
         for k in pairs(M.Pending)do if k<=seq then M.Pending[k]=nil end end
+        if PlayerMovement and PlayerMovement.Update and
+            (not previous or previous.Speed~=speed or previous.JumpZ~=jump or previous.Crouch~=crouch) then
+            PlayerMovement.Update()
+        end
         log("server acknowledged sequence="..seq)
         return true
     end
@@ -335,39 +341,74 @@ return function(config)
         if not(IsInGameThread and IsInGameThread())or M.InMovementBoundary then return end
         M.InMovementBoundary=true
         local ok,err=pcall(function()
-            for _,ctx in ipairs(contexts())do
-                if P.Same(ctx.Pawn,pawn)and P.StillControls(ctx)then
-                    if ctx.IsLocal and PlayerMovement and PlayerMovement.Update then PlayerMovement.Update()
-                    elseif ctx.IsAuthority and M.Session then
-                        local state=M.Session:StateFor(ctx.Controller)
-                        if state then M.Driver:Apply(ctx,state)end
-                    end
-                    break
-                end
+            local ctx=M.ByPawn and M.ByPawn[P.Id(pawn)]
+            if not ctx or not P.StillControls(ctx) then return end
+            if ctx.IsLocal and PlayerMovement and PlayerMovement.Update then
+                if PlayerMovement.SpeedEnabled or PlayerMovement.AirJumpEnabled or (M.Ack and M.Ack.Speed>0) then PlayerMovement.Update() end
+            elseif ctx.IsAuthority and M.Session then
+                local peer=M.Session.Peers[ctx.Key]
+                if peer and (peer.State.Speed>0 or peer.State.AirJump) then M.Driver:Apply(ctx,peer.State) end
             end
         end)
         M.InMovementBoundary=false
         if not ok and M.LastMovementError~=tostring(err)then M.LastMovementError=tostring(err);log("movement boundary: "..M.LastMovementError)end
     end
+    local speedHooks={}
+    local nextHookAttempt=0
+    local hooksReady=false
+    local function bindCharacterSpeedChanges()
+        if hooksReady or os.time()<nextHookAttempt then return end
+        nextHookAttempt=os.time()+3
+        hooksReady=true
+        for _,name in ipairs({"MLTI_Speed","SVR SET SPEED","SVR_SetBunnyjumpSpeed"}) do
+            if not speedHooks[name] then
+                local path="/Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter.BP_ThirdPersonCharacter_C:"..name
+                -- Blueprint hooks run after the original speed assignment.
+                speedHooks[name]=pcall(RegisterHook,path,function(self) M.BeforeMovement(value(self)) end)
+                if not speedHooks[name] then hooksReady=false end
+            end
+        end
+    end
     function M.Tick()
         P.AssertGameThread()
         ChatFilter:Tick()
         local ctx=local_context()
+        local world
+        if ctx then
+            world=P.Id(ctx.Pawn:GetWorld())
+        elseif M.IsHost then
+            -- A listen server continues running even while its player has no pawn.
+            local here,owner=P.LocalWorld()
+            world=P.Id(here)
+            if world and world==M.WorldId and owner and owner:HasAuthority() then
+                M.LocalController=owner
+                ctx={IsAuthority=true}
+            elseif not world then
+                -- During possession transitions the host controller can briefly
+                -- disappear too. A live authoritative peer still owns this world.
+                for _,peer in ipairs(contexts()) do
+                    if peer.IsAuthority and not peer.IsLocal and P.Id(peer.Pawn:GetWorld())==M.WorldId then
+                        ctx,world={IsAuthority=true},M.WorldId
+                        break
+                    end
+                end
+            end
+        end
         if not ctx then
             if M.ContextKey then M.Driver:Reset()end
             M.ContextKey=nil;M.Ready=false;M.Session=nil;M.Ack=nil;return
         end
-        if type(ctx.PlayerId)~="number" or ctx.PlayerId<0 then return end
-        local world=P.Id(ctx.Pawn:GetWorld())or "world"
+        if not world then return end
         M.WorldId=world
-        local key=ctx.Key..":"..world..(ctx.IsAuthority and "" or (":"..tostring(P.Id(ctx.Pawn))))
+        local key=ctx.IsAuthority and ("host:"..world) or (ctx.Key..":"..world..":"..tostring(P.Id(ctx.Pawn)))
         if key~=M.ContextKey then new_session(ctx,key)end
+        bindCharacterSpeedChanges()
         local state=local_state();local signature=fingerprint(state)
         if M.IsHost then
             local active={}
             local present={}
             for _,peer in ipairs(contexts())do
-                if peer.IsAuthority and not peer.IsLocal then
+                if peer.IsAuthority and not peer.IsLocal and P.Id(peer.Pawn:GetWorld())==world then
                     present[peer.Key]=true
                     local wanted=M.Session:StateFor(peer.Controller)
                     if wanted then

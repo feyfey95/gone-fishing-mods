@@ -59,6 +59,21 @@ function P.LocalContext()
     end
 end
 
+local worldController
+function P.LocalWorld()
+    P.AssertGameThread()
+    if not P.Valid(worldController) or not flag(worldController,"IsLocalController") then
+        worldController=nil
+        for _,c in ipairs(FindAllOf("PlayerController") or {}) do
+            if P.Valid(c) and flag(c,"IsLocalController") then worldController=c; break end
+        end
+    end
+    if not worldController then return end
+    local world=worldController:GetWorld()
+    if P.Valid(world) then return world,worldController end
+    worldController=nil
+end
+
 function P.ForPawn(pawn)
     if not P.Valid(pawn) then return nil end
     for _, context in ipairs(P.Contexts()) do

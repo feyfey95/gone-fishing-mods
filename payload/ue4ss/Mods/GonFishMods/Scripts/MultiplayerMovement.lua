@@ -30,7 +30,7 @@ function Driver:Apply(context,state)
         end
         local crouch=P.Read(movement,"MaxWalkSpeedCrouched")
         if not record.CrouchBase and finite(crouch) and crouch<=2000 then record.CrouchBase=crouch end
-        if record.CrouchBase then movement.MaxWalkSpeedCrouched=record.CrouchBase*state.Speed end
+        if record.CrouchBase and movement.MaxWalkSpeedCrouched~=record.CrouchBase*state.Speed then movement.MaxWalkSpeedCrouched=record.CrouchBase*state.Speed end
         local target=record.SpeedBase*state.Speed
         if movement.MaxWalkSpeed~=target then movement.MaxWalkSpeed=target end
     elseif record.SpeedBase then
