@@ -10,12 +10,12 @@ return function(config)
     local function spawn(ctx,ticket)
         local pawn = ctx.Pawn
         if not ctx.IsAuthority or not P.StillControls(ctx) or not pawn:HasAuthority() then
-            return "請等待房主同步"
+            return "Waiting for host sync"
         end
-        if not ctx.IsLocal and not config.AllowMembers then return "房主已關閉成員造船" end
-        if not P.Valid(P.Read(pawn,"CharacterMovement")) then return "請先離開駕駛位" end
+        if not ctx.IsLocal and not config.AllowMembers then return "Host has disabled member boat spawning" end
+        if not P.Valid(P.Read(pawn,"CharacterMovement")) then return "Leave the driver seat first" end
         local currentWorld = pawn:GetWorld()
-        if not P.Valid(currentWorld) then return "請先進入地圖" end
+        if not P.Valid(currentWorld) then return "Enter a map first" end
         if not P.Same(currentWorld, world) then
             world, boats, cooldown = currentWorld, {}, {}
         end
@@ -27,7 +27,7 @@ return function(config)
             if ticket <= state.ticket then return nil end
             state.ticket = ticket
         end
-        if now - state.last < 3 then return "請稍候再造船" end
+        if now - state.last < 3 then return "Wait a moment before spawning another boat" end
         state.last = now
         local pos, yaw = pawn:K2_GetActorLocation(), pawn:K2_GetActorRotation().Yaw
         local angle = math.rad(yaw)
@@ -36,11 +36,11 @@ return function(config)
             if P.Valid(boats[i]) then
                 local other = boats[i]:K2_GetActorLocation()
                 if (other.X-target.X)^2+(other.Y-target.Y)^2+(other.Z-target.Z)^2 < 500^2 then
-                    return "這個位置已有生成的船，請換個方向"
+                    return "A spawned boat is already here; face another direction"
                 end
             else table.remove(boats,i) end
         end
-        if #boats >= limit then return "已達本地圖的生成船隻上限" end
+        if #boats >= limit then return "Spawned boat limit reached on this map" end
         if not P.Valid(boatClass) then
             boatClass = StaticFindObject(boatPath)
             if not P.Valid(boatClass) and LoadAsset then
@@ -48,35 +48,35 @@ return function(config)
                 boatClass = StaticFindObject(boatPath)
             end
         end
-        if not P.Valid(boatClass) then return "無法載入木船藍圖" end
+        if not P.Valid(boatClass) then return "Cannot load the wooden boat blueprint" end
         local boat = world:SpawnActor(boatClass, target, {Pitch=0,Yaw=yaw,Roll=0})
-        if not P.Valid(boat) then return "生成失敗，請面向空曠水面再試" end
+        if not P.Valid(boat) then return "Spawn failed; face open water and try again" end
         boats[#boats+1] = boat
         if not P.Read(boat,"bReplicates") then
             local ok = pcall(function() boat:SetReplicates(true) end)
             if not ok or not P.Read(boat,"bReplicates") then
                 pcall(function() boat:K2_DestroyActor() end)
-                return "木船未能啟用多人同步，已嘗試回收"
+                return "Boat could not enable multiplayer sync; removal attempted"
             end
         end
         pcall(function() boat:ForceNetUpdate() end)
-        return "房主已在前方生成木船"
+        return "Host spawned a wooden boat ahead"
     end
 
     GonFishBoatSpawn = spawn
     GonFishModAPI.BindGameThreadKey(0xBD, function()
         local ctx = P.LocalContext()
         local msg
-        if not ctx then msg="請先下船並進入地圖"
+        if not ctx then msg="Get off the boat and enter a map first"
         elseif ctx.IsAuthority then msg=spawn(ctx)
         elseif GonFishMultiplayer and GonFishMultiplayer.RequestBoatSpawn then
             serial = math.max(serial+1, os.time()*1000)
             if GonFishMultiplayer.RequestBoatSpawn(ctx,serial) then return end
-            msg="請等待房主同步"
-        else msg="請等待連上已安裝此版本的房主" end
+            msg="Waiting for host sync"
+        else msg="Waiting for a host with this mod version" end
         print("[BoatSpawn] "..msg.."\n")
         if GonFishModAPI.SendLocalChatMessage then
-            GonFishModAPI.SendLocalChatMessage("生成船隻", msg, {R=0.3,G=0.8,B=0.5,A=1})
+            GonFishModAPI.SendLocalChatMessage("Boat Spawn", msg, {R=0.3,G=0.8,B=0.5,A=1})
         end
     end)
 end

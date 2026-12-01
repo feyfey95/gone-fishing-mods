@@ -32,7 +32,7 @@ local function start()
     dofile(src .. "/LandmarkTravel.lua")(config)
 end
 start()
-bindings.C5(); assert(not destination and messages[#messages]:find("尚未"))
+bindings.C5(); assert(not destination and messages[#messages]:find("not saved"))
 for n=5,8 do
     pos={X=-n*1.25,Y=n*10,Z=0.125}
     bindings["S"..n]()
@@ -50,7 +50,7 @@ local file=assert(io.open(storage.."/GONEfishing/Saved/GonFishLandmarks.tsv","ab
 file:write("\n"..name.."\tcabin\t50\t"); file:close()
 bindings.C5(); assert(destination.X==13)
 pos.X=0/0; bindings.S5(); bindings.C5(); assert(destination.X==13)
-blocked=true; destination=nil; bindings.C5(); assert(not destination and messages[#messages]:find("目的地"))
-ctx.IsAuthority=false; bindings.C6(); assert(not destination and messages[#messages]:find("房主"))
-ctx=nil; bindings.C6(); assert(not destination and messages[#messages]:find("進入地圖"))
+blocked=true; destination=nil; bindings.C5(); assert(not destination and messages[#messages]:find("Destination"))
+ctx.IsAuthority=false; bindings.C6(); assert(not destination and messages[#messages]:find("host"))
+ctx=nil; bindings.C6(); assert(not destination and messages[#messages]:find("Enter a map"))
 print("Four landmarks, map isolation, persistent updates and failure paths PASS")

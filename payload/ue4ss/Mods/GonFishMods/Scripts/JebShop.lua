@@ -1,8 +1,8 @@
 local P = require("GonFishPlayers")
 local Shop = {}
 Shop.Items = {
-    {id="musket", name="火槍", price=200, description="在小屋櫃台領取一把火槍", data="DA_MusketGun", icon="/Game/LakeMONSTER/Harpoon/musketPicNoBg.musketPicNoBg", path="/Game/LakeMONSTER/Harpoon/BP_MusketPickupable.BP_MusketPickupable_C"},
-    {id="heart", name="完整心臟", price=6666, description="在小屋櫃台領取一顆完整心臟", data="DA_FishHeart", icon="/Game/Inventory/Pickups/Actors/FishesPhysical/OnhOok/Heart/HeartUI.HeartUI", path="/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish_Heart.BP_Fish_Heart_C"},
+    {id="musket", name="Musket", price=200, description="Pick up one musket at the shack counter", data="DA_MusketGun", icon="/Game/LakeMONSTER/Harpoon/musketPicNoBg.musketPicNoBg", path="/Game/LakeMONSTER/Harpoon/BP_MusketPickupable.BP_MusketPickupable_C"},
+    {id="heart", name="Whole Heart", price=6666, description="Pick up one whole heart at the shack counter", data="DA_FishHeart", icon="/Game/Inventory/Pickups/Actors/FishesPhysical/OnhOok/Heart/HeartUI.HeartUI", path="/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish_Heart.BP_Fish_Heart_C"},
 }
 
 local traderPath = "/Game/Characters/CabinCarpenter/BP_CabinMerchant.BP_CabinMerchant_C"
@@ -36,25 +36,25 @@ local function nearbyCounter(ctx, world)
 end
 
 function Shop.Buy(ctx, id)
-    if not ctx or not ctx.IsAuthority or not P.StillControls(ctx) then return "請等待房主同步" end
+    if not ctx or not ctx.IsAuthority or not P.StillControls(ctx) then return "Waiting for host sync" end
     local item
     for _, entry in ipairs(Shop.Items) do
         if entry.id == id then item = entry end
     end
-    if not item then return "商品不存在" end
+    if not item then return "Item not found" end
     local world = ctx.Pawn:GetWorld()
     local spot = nearbyCounter(ctx, world)
-    if not spot then return "請靠近杰布的櫃台再購買" end
+    if not spot then return "Move closer to Jeb's counter to buy" end
     local state = StaticFindObject("/Script/Engine.Default__GameplayStatics"):GetGameState(world)
     local gold = P.Read(state, "Gold")
-    if type(gold) ~= "number" then return "無法讀取房間金幣" end
-    if gold < item.price then return "金幣不足，"..item.name.."需要 "..item.price.." 金幣" end
+    if type(gold) ~= "number" then return "Cannot read room gold" end
+    if gold < item.price then return "Not enough gold: "..item.name.." costs "..item.price.." gold" end
     local class = StaticFindObject(item.path)
     if not P.Valid(class) then
         LoadAsset(item.path)
         class = StaticFindObject(item.path)
     end
-    if not P.Valid(class) then return "無法載入"..item.name end
+    if not P.Valid(class) then return "Cannot load "..item.name end
     local pos, rotation = spot:K2_GetComponentLocation(), spot:K2_GetComponentRotation()
     -- All purchases execute synchronously on the host game thread. Finish creating
     -- a replicated pickup before committing the debit or notifying any gold UI.
@@ -72,10 +72,10 @@ function Shop.Buy(ctx, id)
     if not ok then
         if P.Valid(pickup) then pickup:K2_DestroyActor() end
         print("[JebShop] "..tostring(err).."\n")
-        return "未能完成交易"
+        return "Purchase could not be completed"
     end
     pcall(function() state:OnRep_Gold() end)
     pcall(function() state:ForceNetUpdate() end)
-    return "已花 "..item.price.." 金幣購買"..item.name.."，請到櫃台取貨"
+    return "Bought "..item.name.." for "..item.price.." gold; pick it up at the counter"
 end
 return Shop

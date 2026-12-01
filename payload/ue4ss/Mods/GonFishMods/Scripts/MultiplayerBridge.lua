@@ -153,7 +153,7 @@ return function(config)
                 if sender.IsAuthority and not sender.IsLocal and P.StillControls(sender)
                     and P.Same(P.Read(sender.Controller,"MultiplayerChat_C"),component) then
                     local result=GonFishBoatSpawn(sender,tonumber(ticket))
-                    if result then send_client(sender,"[生成船隻] "..result) end
+                    if result then send_client(sender,"[Boat Spawn] "..result) end
                     return true
                 end
             end
@@ -175,8 +175,8 @@ return function(config)
                 or not peer or not P.Same(peer.Controller,ctx.Controller) or not P.StillControls(ctx) or ctx.IsLocal
                 or not seq or seq>2147483647 or seq<=(hello.JebNumber or 0) then return false end
             hello.JebNumber=seq
-            local result=GonFishJebPurchase and GonFishJebPurchase(ctx,item) or "房主未啟用固定商品"
-            send_client(ctx,"[杰布] "..result)
+            local result=GonFishJebPurchase and GonFishJebPurchase(ctx,item) or "Host has not enabled Jeb items"
+            send_client(ctx,"[Jeb] "..result)
             return true
         end
         if message:sub(1,10)=="!landmark " then
@@ -192,9 +192,9 @@ return function(config)
             if hello.LastLandmark~=now then hello.LastLandmark=now;hello.LandmarkCount=0 end
             hello.LandmarkCount=hello.LandmarkCount+1
             if hello.LandmarkCount>4 then return false,"landmark rate" end
-            local result="房主尚未開啟地標功能"
+            local result="Host has not enabled landmarks"
             if GonFishLandmarkRequest then result=GonFishLandmarkRequest(ctx,action,slot) end
-            if result then send_client(ctx,"[地標] "..result);return true end
+            if result then send_client(ctx,"[Landmarks] "..result);return true end
             return false
         end
         local challenge=message:match("^GFMPQ1|(%x%x%x%x%x%x%x%x)$")

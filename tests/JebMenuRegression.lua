@@ -109,7 +109,7 @@ assert(#canvas.children==1 and #stock.children==2)
 local guide=canvas.children[1].children[1]; local toggle,body=guide.children[1],guide.children[2]
 assert(body.visibility==1); toggle.checked=true; timer(); assert(body.visibility==0)
 local text=body.children[1].children[1].text
-for _,token in ipairs({"7","8","F5","F6","F7","F8","Ctrl","Shift","木船","船速","虛式","火槍","6666","22:00","Perks","啤酒","賭場"}) do
+for _,token in ipairs({"7","8","F5","F6","F7","F8","Ctrl","Shift","木船","船速","虛式","Musket","6666","22:00","Perks","啤酒","賭場"}) do
     assert(text:find(token,1,true),token)
 end
 local rows=stock.children[2].children
@@ -125,15 +125,15 @@ for i,price in ipairs({200,6666}) do
     assert(receipt:find(tostring(price),1,true))
 end
 assert(gold.Gold==0 and gold.refresh==0)
-offers[1].checked=true; timer(); assert(#spawned==2 and receipt:find("不足"))
+offers[1].checked=true; timer(); assert(#spawned==2 and receipt:find("Not enough"))
 gold.Gold=9000
 for _,m in ipairs({"failure","norep"}) do
     mode=m; offers[2].checked=true; timer()
-    assert(receipt:find("未能") and gold.Gold==9000)
+    assert(receipt:find("could not be completed") and gold.Gold==9000)
 end
 assert(#spawned==3 and spawned[3].dead)
 pawn.location={X=5000,Y=0,Z=0}; mode="success"; offers[1].checked=true; timer()
-assert(#spawned==3 and gold.Gold==9000 and receipt:find("靠近"))
+assert(#spawned==3 and gold.Gold==9000 and receipt:find("closer"))
 stock.children[2]:RemoveFromParent(); timer(); timer(); assert(#stock.children==2)
 store.shown=false; esc.shown=false; timer(); assert(#canvas.children==0 and #stock.children==1)
 store.shown=true; esc.shown=true; timer(); assert(#canvas.children==1 and #stock.children==2)

@@ -1,13 +1,13 @@
 local Players = require("GonFishPlayers")
 local slots = {
-    {id="cabin", label="小屋"}, {id="jeb", label="杰布商店"},
-    {id="fishing", label="最深釣點"}, {id="casino", label="賭場"},
+    {id="cabin", label="Cabin"}, {id="jeb", label="Jeb's Shop"},
+    {id="fishing", label="Deepest Spot"}, {id="casino", label="Casino"},
 }
 
 local function notify(message)
     print("[LandmarkTravel] " .. message .. "\n")
     if GonFishModAPI.SendLocalChatMessage then
-        GonFishModAPI.SendLocalChatMessage("地標", message, {R=0.4, G=0.9, B=0.8, A=1})
+        GonFishModAPI.SendLocalChatMessage("Landmarks", message, {R=0.4, G=0.9, B=0.8, A=1})
     end
 end
 
@@ -28,7 +28,7 @@ end
 
 local function loadPoint(path, world, slot)
     local file, _, errno = io.open(path, "rb")
-    if not file then return nil, errno ~= 2 and "無法讀取地標檔" or nil end
+    if not file then return nil, errno ~= 2 and "Cannot read landmark file" or nil end
     local result
     for line in file:lines() do
         local map, id, a, b, c = line:match("^([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\tOK\r?$")
@@ -43,47 +43,47 @@ end
 
 return function(config)
     local appData = os.getenv("LOCALAPPDATA")
-    if not appData then return notify("缺少 LOCALAPPDATA，無法儲存地標") end
+    if not appData then return notify("LOCALAPPDATA missing; cannot store landmarks") end
     local path = appData .. "/GONEfishing/Saved/GonFishLandmarks.tsv"
     local function apply(ctx, slot, record)
-        if not ctx.IsAuthority then return "需要房主執行傳送" end
+        if not ctx.IsAuthority then return "Teleport must be performed by the host" end
         local pawn = ctx.Pawn
         local world = pawn:GetWorld()
-        if not Players.Valid(world) then return "無法辨認地圖" end
+        if not Players.Valid(world) then return "Cannot identify the map" end
         local map = world:GetFullName()
-        if not map or map == "" or map:find("[\t\r\n]") then return "無法辨認地圖" end
+        if not map or map == "" or map:find("[\t\r\n]") then return "Cannot identify the map" end
         if record then
             if save(path, map, slot.id, pawn:K2_GetActorLocation()) then
-                return "已記錄" .. slot.label
+                return "Saved " .. slot.label
             end
-            return "無法寫入地標檔或座標無效"
+            return "Cannot write landmark file, or position invalid"
         end
         local point, err = loadPoint(path, map, slot.id)
-        if not point then return err or ("本地圖尚未記錄" .. slot.label) end
+        if not point then return err or (slot.label .. " not saved on this map yet") end
         if pawn:K2_TeleportTo(point, pawn:K2_GetActorRotation()) then
             pcall(function() pawn:ForceNetUpdate() end)
-            return "已傳送至" .. slot.label
+            return "Teleported to " .. slot.label
         end
-        return "目的地無法容納角色，請重新記錄" .. slot.label
+        return "Destination blocked; save again: " .. slot.label
     end
 
     local function act(slot, record)
         local ctx = Players.LocalContext()
-        if not ctx then return notify("請先進入地圖") end
+        if not ctx then return notify("Enter a map first") end
         if ctx.IsAuthority then return notify(apply(ctx, slot, record)) end
         local bridge = GonFishMultiplayer
         if not bridge or not bridge.RequestLandmark or not bridge.RequestLandmark(slot.id, record) then
-            return notify("請等候連上已安裝地標版的房主")
+            return notify("Waiting for a host with the landmark mod")
         end
     end
 
     local saveMod = ModifierKey[config.SaveModifier]
     local travelMod = ModifierKey[config.TravelModifier]
     local used = {}
-    if not saveMod or not travelMod or saveMod == travelMod then return notify("請設定兩個不同的有效修飾鍵") end
+    if not saveMod or not travelMod or saveMod == travelMod then return notify("Configure two different valid modifier keys") end
     for _, slot in ipairs(slots) do
         local key = Key[config.Keys[slot.id]]
-        if not key or used[key] then return notify("地標按鍵無效或重複") end
+        if not key or used[key] then return notify("Landmark key invalid or duplicated") end
         used[key] = true
     end
     local function bind(slot, modifier, record)
@@ -96,9 +96,9 @@ return function(config)
         bind(slot, travelMod, false)
     end
     GonFishLandmarkRequest = function(ctx, action, id)
-        if not config.AllowMembers then return "房主已關閉成員傳送" end
+        if not config.AllowMembers then return "Host has disabled member teleport" end
         if action ~= "go" and action ~= "save" then return nil end
-        if action == "save" and not config.AllowMemberRecording then return "只有房主可更新房間地標" end
+        if action == "save" and not config.AllowMemberRecording then return "Only the host can update room landmarks" end
         for _, slot in ipairs(slots) do
             if slot.id == id then return apply(ctx, slot, action == "save") end
         end

@@ -1,5 +1,5 @@
 {
-  "Version": "0.9-beta+landmarks.boats.purple.5.jeb.2.lantern.1.coop.9.totems.1.brightness.4",
+  "Version": "0.9-beta+landmarks.boats.purple.5.jeb.2.lantern.1.coop.9.totems.1.brightness.4.chat-en.1",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -66,7 +66,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerBridge.lua",
-      "SHA256": "3100026d84f730e2cc57408982b69c0a894e9bf0bb89fcd2597952b57d5f1eab"
+      "SHA256": "b7c796df71652e396592b4d7065b06664d2d10cfbee7bd7c4be2f40f299cb170"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerDiscovery.lua",
@@ -102,14 +102,14 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/LandmarkTravel.lua",
-      "SHA256": "9d2c21ffbc707d49f037d65b8db095765298c194851670b5738a24c1f73fa243"
+      "SHA256": "dc11043bfa14520673dba173195a43712b5a90017849c08f15f0d3440524f01d"
     },
     {
-      "SHA256": "edbba0ae9a5ffd826ff6c5c739e24d2cf2a9538f4d6f2855d05c4213fe4f81ec",
+      "SHA256": "dc3323d0b04959d82d29d40969b9b0854f059d2429040ae9524942d22502e927",
       "Path": "ue4ss/Mods/GonFishMods/Scripts/BoatSpeed.lua"
     },
     {
-      "SHA256": "0f6ab6e3456e88a46e6bec8db11e5d6c4267536f4ef9aacbf228b24df7e35848",
+      "SHA256": "3fdbe38ddf9704c8c3cf5664395b2e817e4f7c2496ff3479c15f3b5e29684fbf",
       "Path": "ue4ss/Mods/GonFishMods/Scripts/BoatSpawn.lua"
     },
     {
@@ -134,11 +134,11 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/JebShop.lua",
-      "SHA256": "0d98f370b3bb147d633296a172fd51e6e28a3344deb2281b28f0e8601fb797e6"
+      "SHA256": "8458924066b0a04156720b9563794b49e70cef58fc78436d03499431266c886a"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/RoomMenus.lua",
-      "SHA256": "1f111fe562b98617ebb7ffe744e7fbbd37960be15aa5e483bb6959bafaccaba0"
+      "SHA256": "819f556f25a982a4fbda5f942f8e51fe79b32d3931fd96c14f0f2b626050adcc"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ModGuide.lua",
@@ -166,7 +166,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/TotemControls.lua",
-      "SHA256": "7ef3915f5ef090a8951d9bb5b5fc46800e9312f00921ddfe173c13744bb3965a"
+      "SHA256": "c697b2283591da90c76c7a57a4d428891dd1327c060498b55c6d953a61b8f5d6"
     }
   ],
   "Edition": "public-client-with-remote-host-support"

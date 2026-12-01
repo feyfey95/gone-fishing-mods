@@ -21,6 +21,14 @@ for entry in manifest["Files"]:
 print("Package SHA256 checks PASS", flush=True)
 def run(*arguments):
     subprocess.run([args.lua, *map(str, arguments)], check=True, cwd=root)
+# In-game chat cannot render CJK text. Only the ESC guide panel (ModGuide and its title) may contain it.
+for path in sorted(payload.rglob("*.lua")):
+    if path.name == "ModGuide.lua":
+        continue
+    for number, line in enumerate(path.read_bytes().splitlines(), 1):
+        if not line.isascii() and "MOD \u64cd\u4f5c\u4e00\u89bd".encode("utf-8") not in line:
+            raise RuntimeError(f"Non-ASCII in-game text: {path.name}:{number}")
+print("In-game chat strings ASCII-only PASS", flush=True)
 run("-e", 'assert(_VERSION == "Lua 5.4", "Lua 5.4 required")')
 for path in sorted(payload.rglob("*.lua")):
     run("-e", "assert(loadfile(arg[0])); os.exit(0)", path)

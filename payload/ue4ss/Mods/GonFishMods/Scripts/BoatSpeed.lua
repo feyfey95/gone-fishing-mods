@@ -24,7 +24,7 @@ return function(config)
     local function cycle(ctx)
         local boat = ctx.Pawn
         if not ctx.IsAuthority or not boat:HasAuthority() or not isBoat(boat)
-            or not driving(ctx.Controller, boat) then return "請先坐到船的駕駛位" end
+            or not driving(ctx.Controller, boat) then return "Take the boat driver seat first" end
         local id = P.Id(boat)
         local entry = active[id]
         if entry and not P.Same(entry.controller, ctx.Controller) then
@@ -33,7 +33,7 @@ return function(config)
         end
         local force = P.Read(boat, "Force")
         if type(force) ~= "number" or not (force > 0 and force < math.huge) then
-            return "無法取得這艘船的推進力"
+            return "Cannot read this boat's propulsion"
         end
         local base = force
         if entry and entry.applied == force then base = entry.base end
@@ -41,13 +41,13 @@ return function(config)
         boat.Force = base * mode
         if mode == 1 then active[id] = nil
         else active[id] = {boat=boat, controller=ctx.Controller, base=base, applied=boat.Force, mode=mode} end
-        return "船速 " .. mode .. "x"
+        return "Boat speed " .. mode .. "x"
     end
 
     local function notify(message)
         print("[BoatSpeed] " .. message .. "\n")
         if GonFishModAPI.SendLocalChatMessage then
-            GonFishModAPI.SendLocalChatMessage("船速", message, {R=0.3,G=0.8,B=0.5,A=1})
+            GonFishModAPI.SendLocalChatMessage("Boat Speed", message, {R=0.3,G=0.8,B=0.5,A=1})
         end
     end
     -- The game gives the driver possession of the boat pawn. Resolve the chat
@@ -61,8 +61,8 @@ return function(config)
                     local last = requests[ctx.Key]
                     if last and ticket <= last.ticket then return false end
                     requests[ctx.Key] = {controller=ctx.Controller, ticket=ticket}
-                    local message = config.AllowMembers and cycle(ctx) or "房主已關閉成員船速調整"
-                    reply(ctx, "[船速] " .. message)
+                    local message = config.AllowMembers and cycle(ctx) or "Host has disabled member boat speed"
+                    reply(ctx, "[Boat Speed] " .. message)
                     return true
                 end
             end
@@ -74,11 +74,11 @@ return function(config)
         for _,ctx in ipairs(P.Contexts()) do
             if ctx.IsLocal then
                 if not isBoat(ctx.Pawn) or not driving(ctx.Controller, ctx.Pawn) then
-                    return notify("請先坐到船的駕駛位")
+                    return notify("Take the boat driver seat first")
                 end
                 if ctx.IsAuthority then return notify(cycle(ctx)) end
                 local bridge = GonFishMultiplayer
-                if not bridge or not bridge.SendBoatRequest then return notify("請開啟多人同步模組") end
+                if not bridge or not bridge.SendBoatRequest then return notify("Enable the MultiplayerBridge module") end
                 serial = math.max(serial + 1, os.time() * 1000)
                 bridge.SendBoatRequest(ctx, serial)
                 return

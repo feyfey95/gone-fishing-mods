@@ -29,8 +29,8 @@ local function buy(ctx, id)
         message = GonFishJebPurchase(ctx,id)
     elseif GonFishMultiplayer and GonFishMultiplayer.RequestJebItem(ctx,id) then
         return
-    else message = "請等待連上已安裝此版的房主" end
-    GonFishModAPI.SendLocalChatMessage("杰布",message,{R=1,G=0.83,B=0.45,A=1})
+    else message = "Waiting for a host with this mod version" end
+    GonFishModAPI.SendLocalChatMessage("Jeb",message,{R=1,G=0.83,B=0.45,A=1})
 end
 
 local function shopControls(menu, parent)
@@ -62,7 +62,7 @@ local function shopControls(menu, parent)
         local overlay=widget(menu,"Overlay")
         overlay:AddChild(row)
         local button=widget(menu,"CheckBox")
-        button:SetToolTipText(FText("購買"..item.name.."，"..item.price.." 金幣"))
+        button:SetToolTipText(FText("Buy "..item.name..", "..item.price.." gold"))
         button:SetRenderOpacity(0.01)
         local slot=overlay:AddChildToOverlay(button)
         slot:SetHorizontalAlignment(0)
@@ -140,7 +140,7 @@ return function()
         local ok, message = pcall(Shop.Buy,ctx,id)
         if ok then return message end
         print("[JebShop] "..tostring(message).."\n")
-        return "交易處理失敗，請查看房主的 UE4SS.log"
+        return "Purchase failed; check the host UE4SS.log"
     end
     local menus = {
         {field="EscMenu", class="WB_EscMenu_C", parent=canvas, build=guide},
