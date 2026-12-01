@@ -39,7 +39,7 @@ run(root / "tests/ChatControlFilterRegression.lua", src)
 run(root / "tests/NetworkRegression.lua", src)
 for scenario in ["stale", "idle", "restart", "probe_loss", "write_rejected", "quiet", "legacy", "two_peers"]:
     run(root / "tests/NetworkRecoveryRegression.lua", src, scenario)
-run(root / "tests/PublicEditionRegression.lua", src)
+run(root / "tests/RetiredModulesRegression.lua", src)
 run(root / "tests/NightPurpleRegression.lua", src)
 run(root / "tests/JebMenuRegression.lua", src)
 run(root / "tests/KeyActionsRegression.lua", src)

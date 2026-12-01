@@ -1,4 +1,4 @@
--- Public host service, deliberately without local hotkeys or local gambling bias.
+-- Host service; adds no local hotkeys and no local gambling bias.
 -- The installed full client sends its own toggle through the existing per-player protocol.
 return function(config)
     local P=require("GonFishPlayers")

@@ -1,4 +1,4 @@
--- Explicit allowlist: old settings cannot re-enable modules removed from this edition.
+-- Explicit allowlist: old settings cannot re-enable modules that were removed.
 local supported = {
     LocalBrightness=true,
     TotemControls=true,
@@ -7,7 +7,7 @@ local supported = {
     PlayerMovement=true, MultiplayerBridge=true, RemoteGambling=true, LandmarkTravel=true, BoatSpeed=true, BoatSpawn=true,
 }
 ExecuteInGameThread(function()
-    print("[GonFishMods] public edition initialization ...\n")
+    print("[GonFishMods] initialization ...\n")
     require("GonFishModAPI")
     local initializationLoopHandle
     initializationLoopHandle = LoopInGameThreadWithDelay(500, function()
@@ -21,7 +21,7 @@ ExecuteInGameThread(function()
                             print("[GonFishMods] loading mod :: "..name.."\n")
                             require(name)(config)
                         else
-                            print("[GonFishMods] unsupported public-edition module skipped :: "..tostring(name).."\n")
+                            print("[GonFishMods] module not in allowlist skipped :: "..tostring(name).."\n")
                         end
                     end
                 end

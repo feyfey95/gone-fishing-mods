@@ -12,7 +12,7 @@ return function(config)
     function M.CheckPlayer()
         P.AssertGameThread()
         for _,context in ipairs(P.Contexts()) do
-            -- Private-room host applies the same always-on perks to authoritative player actors.
+            -- Listen-server host applies the same always-on perks to authoritative player actors.
             -- A client only touches its own local pawn, never another player's proxy.
             local remote_allowed=config.ApplyToRemotePlayersOnHost~=false
             if context.IsLocal or (remote_allowed and context.IsAuthority) then

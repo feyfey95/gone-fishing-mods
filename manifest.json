@@ -1,5 +1,5 @@
 {
-  "Version": "0.9-beta+landmarks.boats.purple.5.jeb.3.lantern.1.coop.9.totems.5.brightness.4.chat-en.1",
+  "Version": "0.9-beta+landmarks.boats.purple.5.jeb.3.lantern.1.coop.9.totems.5.brightness.4.chat-en.1.cleanup.1",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -34,11 +34,11 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/CrazierGambles.lua",
-      "SHA256": "1d719550b41dab99180a10732cad5117cf8426bf85ad8ec2caf79706a4be5ea4"
+      "SHA256": "5bd4cd53df4197104c0ab7d67af45ff68cda9de2c89911cdf2af44b9959256be"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/CustomFishingCursor.lua",
-      "SHA256": "a3d9a71e6fd318c3bbc4316266eb7b7e3ead5fcfcdc098a42cc13dba99d9177d"
+      "SHA256": "5bd4cd53df4197104c0ab7d67af45ff68cda9de2c89911cdf2af44b9959256be"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/FasterBeerDrinking.lua",
@@ -46,7 +46,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ForceEnablePerks.lua",
-      "SHA256": "c6589bebf68c57deabc4ee523993018ec981b4c6ac5ace9c644b2b9f6394750d"
+      "SHA256": "233faa02ff711d2fdb530fc5bd58af2ce4ad02e9eb78656a9f5f920c2eefa8df"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/GonFishModAPI.lua",
@@ -58,11 +58,11 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/LuckierFishBite.lua",
-      "SHA256": "1d719550b41dab99180a10732cad5117cf8426bf85ad8ec2caf79706a4be5ea4"
+      "SHA256": "5bd4cd53df4197104c0ab7d67af45ff68cda9de2c89911cdf2af44b9959256be"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/main.lua",
-      "SHA256": "04637ce5a0d9d25ddf7ee29ada9dac5a1fec7401345328f166bbeec9e986f388"
+      "SHA256": "cd773750cfcb97160ba43bbfaa7d04010ec19e5a7e33b11c0986ab121f3a477a"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerBridge.lua",
@@ -90,7 +90,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/RemoteGambling.lua",
-      "SHA256": "2e2abbe9b40083cb0632491c54a8120b3158bfe626fc53534ab940cb287c9c1a"
+      "SHA256": "4879aa4224be3a75ec17e9e4d47c311070fc371cbe445cb96561621166b902aa"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ChatControlFilter.lua",
@@ -142,7 +142,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ModGuide.lua",
-      "SHA256": "0169b707b51ca7aa0c8b8723daafe970a3d104fe1ba58b3f8aab0bb8b8c8f7a8"
+      "SHA256": "dfb04c1077b8251811bf12791ed2a5c67377b546b10ee6d1cac4ff071df043f2"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/LocalBrightness.lua",
@@ -173,5 +173,5 @@
       "SHA256": "19c13277910363ecb066da0e9daf50c2a8a097bdb084d0a4ffb3d3edb1e6cbdc"
     }
   ],
-  "Edition": "public-client-with-remote-host-support"
+  "Edition": "client-with-host-services"
 }

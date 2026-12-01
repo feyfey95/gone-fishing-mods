@@ -29,7 +29,7 @@ end
 assert(loadfile(dir.."/main.lua"))();assert(initialize()==true and cancelled==123)
 assert(required.PlayerMovement and not required.CrazierGambles and not required.LuckierFishBite and not required.CustomFishingCursor and not required.Unlisted)
 require=real_require
-output("stale or edited enabled settings cannot re-enable removed modules through public loader PASS")
+output("stale or edited enabled settings cannot re-enable removed modules through the loader PASS")
 local settings=assert(loadfile(dir.."/../settings.lua"))()
 assert(settings.CrazierGambles==nil and settings.LuckierFishBite==nil and settings.CustomFishingCursor==nil)
-output("public settings contain no removed feature entries PASS")
+output("settings contain no removed feature entries PASS")

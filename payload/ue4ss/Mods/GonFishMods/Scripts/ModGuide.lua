@@ -38,8 +38,5 @@ return function(config)
     if enabled("ForceEnablePerks") then line("角色 Perks　自動啟用") end
     if enabled("FasterBeerDrinking") then line("喝啤酒　使用原本喝酒操作即可加速") end
     if enabled("FloatingLantern") then line("提燈　將提燈丟入水中會自動漂浮，靠近後照常拾取") end
-    if enabled("RemoteGambling") and enabled("MultiplayerBridge") and config.MultiplayerBridge.AllowRemoteMaxWin then
-        line("賭場　房主自動支援相容隊員的最大獎金設定，本版無快捷鍵")
-    end
     return table.concat(lines,"\n")
 end
