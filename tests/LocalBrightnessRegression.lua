@@ -1,34 +1,73 @@
 local source=assert(arg[1])
-local callback, gameThread, writes, logs
-logs={}
+local keys,loops={},{}
+local thread=false
 Key={ZERO=0x30,NUM_ZERO=0x60}
-RegisterKeyBind=function(key,fn) assert(key==Key.ZERO); callback=fn end
-ExecuteInGameThread=function(fn) gameThread=true; fn(); gameThread=false end
-GonFishModAPI={}
-print=function(text) logs[#logs+1]=text end
-local gamma, rejected, live = 2.2, false, true
-local engine=setmetatable({IsValid=function()return live end,GetFullName=function()return 'GameEngine /Engine/Transient.GameEngine_0' end},{
-    __index=function(_,name) if name=='DisplayGamma' then return gamma end end,
-    __newindex=function(_,name,value)
-        assert(gameThread and name=='DisplayGamma','unsafe write')
-        writes=(writes or 0)+1
-        if not rejected then gamma=value end
-    end,
-})
-local cdo={IsValid=function()return true end,GetFullName=function()return 'GameEngine /Script/Engine.Default__GameEngine' end,DisplayGamma=2.2}
-FindAllOf=function(class) assert(gameThread and class=='GameEngine'); return {cdo,engine} end
+ExecuteInGameThread=function(fn) thread=true;fn();thread=false end
+RegisterKeyBind=function(key,fn) keys[key]=fn end
+LoopInGameThreadWithDelay=function(_,fn) loops[#loops+1]=fn;return #loops end
+local messages={}
+GonFishModAPI={SendLocalChatMessage=function(source,message)
+ assert(source=="Lighting" and not message:find('[\128-\255]'),'chat transport requires ASCII')
+ messages[#messages+1]=message
+end}
+local realPrint=print;print=function()end
+local function object(id)
+ return {alive=true,IsValid=function(s)return s.alive end,GetAddress=function()return id end}
+end
+local class=object('class');StaticFindObject=function(path)assert(path=='/Script/Engine.PointLight');return class end
+local root=object('root');local camera=object('camera');camera.RootComponent=root
+function camera:GetCameraLocation()return {X=100,Y=200,Z=300}end
+local light,lamp,created= nil,nil,0
+local world=object('world');function camera:GetWorld()return world end
+function world:SpawnActor(cls,location,rotation)
+ assert(thread and cls==class and location.X==100 and rotation.Pitch==0)
+ created=created+1; light=object('light'..created)
+ light.parent=root
+ function light:SetMobility(v)assert(v==2)end
+ function light:SetIsReplicated(v)self.bReplicates=v end
+ function light:SetCastShadows(v)self.CastShadows=v end
+ function light:SetLightFalloffExponent(v)self.LightFalloffExponent=v end
+ function light:SetAttenuationRadius(v)self.AttenuationRadius=v end
+ function light:SetIntensity(v)self.Intensity=v end
+ function light:SetVisibility(v,_)self.bVisible=v end
+ function light:GetAttachParent()return self.parent end
+ light.position={X=0,Y=0,Z=0}
+ function light:K2_GetComponentLocation()return self.position end
+ function light:K2_SetWorldLocation(p,sweep,_,teleport)assert(not sweep and teleport);self.position=p end
+ function light:K2_DestroyComponent(owner)assert(owner==camera);self.alive=false end
+ lamp=object('lamp'..created);lamp.LightComponent=light
+ function lamp:SetReplicates(v)self.bReplicates=v end
+ function lamp:SetActorHiddenInGame(v)assert(v==false)end
+ function lamp:SetActorEnableCollision(v)assert(v==false)end
+ function lamp:K2_DestroyActor()self.alive=false;self.LightComponent.alive=false end
+ return lamp
+end
+local controller=object('controller');controller.PlayerCameraManager=camera
+function controller:IsLocalController()return true end
+local remote=object('remote');function remote:IsLocalController()return false end
+local searches=0
+FindAllOf=function(cls)
+ assert(thread)
+ if cls=='PlayerController'then searches=searches+1;return {remote,controller}end
+ error('Must not read GameEngine gamma or world lighting: '..cls)
+end
 assert(loadfile(source))()({enabled=true})
-local function near(expected) assert(math.abs(gamma-expected)<0.00001,tostring(gamma)) end
-assert(writes==nil,'must not change startup gamma')
-callback(); near(2.86)
-callback(); near(3.52)
-callback(); near(2.2)
-assert(cdo.DisplayGamma==2.2,'CDO mutated')
-rejected=true; callback(); near(2.2)
-assert(logs[#logs]:find('readback mismatch',1,true),'failure not reported')
-rejected=false; callback(); near(2.86)
--- An external settings change becomes the new baseline, never restored over.
-gamma=2.5; callback(); near(3.25); callback(); near(4); callback(); near(2.5)
-live=false; callback(); near(2.5)
-assert(logs[#logs]:find('DisplayGamma',1,true))
-io.write('Local brightness: row 0, game thread, cycling, restore, CDO exclusion, external settings and rejected writes PASS\n')
+assert(keys[Key.ZERO] and not keys[Key.NUM_ZERO])
+assert(created==0,'OFF must not add lights')
+keys[Key.ZERO]()
+assert(created==1 and light.Intensity>0,'No local illumination: gamma alone cannot light black surfaces')
+assert(light.bReplicates==false and light.CastShadows==false)
+assert(light.position.X==100 and light.position.Z==300,'light must use final camera POV')
+local nearPower=light.Intensity;keys[Key.ZERO]()
+assert(created==1 and light.Intensity>nearPower,'must reuse same light for high mode')
+keys[Key.ZERO]();assert(not light.alive,'OFF must destroy transient light')
+assert(messages[1]:match('^Fill ')and messages[2]:match('^Strong fill ')and messages[3]:match('^OFF '),'status labels wrong')
+local lastSearch=searches;for i=1,10 do ExecuteInGameThread(loops[1])end
+assert(searches==lastSearch,'OFF must not scan')
+keys[Key.ZERO]();assert(created==2)
+-- Camera destroyed on world transition: stale component cleaned, one replacement.
+camera.alive=false
+ExecuteInGameThread(loops[1]);assert(not light.alive)
+camera.alive=true
+ExecuteInGameThread(loops[1]);assert(created==3 and light.alive)
+realPrint('Local fill light: no gamma, row 0, OFF/near/high, one unreplicated camera-position lamp, cleanup and world transition PASS')

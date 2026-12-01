@@ -1,24 +1,29 @@
-# 本機亮度切換
+# 夜間／洞穴照明
 
-使用數字列 **0**（9 與 - 中間），循環切換 **原版 → 較亮 → 高亮 → 原版**。不綁定小鍵盤 0。
+數字列 **0**（9 與 - 中間）：**關閉 → 補光 → 強補光 → 關閉**。小鍵盤 0 不綁定，每次啟動預設關閉。Esc 的 MOD 操作一覽包含此功能。
 
-啟動時保持原有顯示設定。第一次操作記住目前 GameEngine.DisplayGamma，較亮與高亮分別使用基準 Gamma 的 1.3、1.6 倍（上限 5）；這些數值不是物理亮度倍率。第三次操作還原基準值。每次開遊戲重新開始，不自動保存模式。若玩家另外改動 Gamma，下次操作會採用新值為基準。
+上一版 DisplayGamma 能提亮原有畫面，但沒有增加場景照明；主選單 Gamma 測試不能證明 Lake 旁黑洞窟可見。此版改用獨立的本機 PointLight，讓光實際打到附近的地面、岩壁與物件上。不修改 Gamma、地圖既有光源或曝光設定。洞窟是否另外涉及曝光 Volume 或後處理材質，尚無法確認。
 
-設定：`LocalBrightness = {enabled=true}`；改為 `false` 後完整重開遊戲即可停用。Esc 的 MOD 操作一覽也包含此按鍵。
+## 實作
 
-程式只在按鍵時透過遊戲執行緒讀寫目前有效 GameEngine 的 DisplayGamma，排除 Default__ 類別預設物件。寫入後讀回核對，失敗時嘗試還原並記錄失敗；不宣稱已啟用。沒有週期掃描、RPC、存檔寫入、顯示設定檔寫入或新增 DLL。
+- 只對本機 PlayerController 的最終 PlayerCameraManager 視點工作。
+- 在該世界建立一盞 Engine.PointLight，Actor 與 Component 都關閉網路複寫。攝影機本身是隱藏 Actor，故光源獨立建立，避免跟著被隱藏。
+- 補光／強補光使用 Unitless 強度 4／12、AttenuationRadius 3000／6000 引擎單位；inverse squared falloff 關閉，FalloffExponent=2。這些不是螢幕亮度倍數。
+- 不投射動態陰影，以降低成本；光可能照到遮擋另一面的材質，但不會令不透明物件透明。
+- 每 100ms 核對快取的本機攝影機與光源位置，位置差大於 1 單位才移動。OFF 時不搜尋物件；正常 ON 不反覆列舉世界 Actor。攝影機失效時才重新尋找本機控制器，超過 10 秒未恢復則關閉。
+- 關閉時將強度歸零、隱藏並銷毀這盞光。不讀寫存檔或設定檔，不呼叫遊戲存檔函式，不增加 DLL。設定為 `LocalBrightness={enabled=true}`，改 false 後完整重開遊戲可停用。
 
-## 本機驗證（2026-12-01，Asia/Taipei）
+## 驗證狀態（2026-12-01，Asia/Taipei）
 
-環境：Windows 11，Steam GONE Fishing Build 1.3.2，UE4SS Experimental commit `682a75f103a61f4a5a8d396b9c2b43c8c1958c51`。
-
-| 項目 | 結果 |
+| 檢查 | 狀態 |
 |---|---|
-| 主選單按數字列 0 兩個完整循環 | 通過，實際畫面有亮度差異 |
-| 遊戲讀回值 | 2.200 → 2.860 → 3.520 → 2.200，兩輪相同 |
-| 小鍵盤 0 | 未觸發亮度切換 |
-| Lua 回歸 | 通過：遊戲執行緒、原值還原、外部設定變更、失效物件、拒絕寫入與 CDO 排除 |
-| 套件／既有功能回歸 | SHA256、Lua 語法及既有測試通過 |
-| 世界內／多人長時間操作 | 尚未實測 |
+| Lua 行為測試 | 通過：不讀寫 Gamma、數字列 0、單盞光源複用、清理、失效攝影機恢復、非複寫與視點座標 |
+| 主選單真實渲染 | 通過：暗處樹木、木牆與地面出現受光材質，強補光範圍更廣，OFF 後恢復 |
+| 使用者指定的 Lake 旁黑洞窟 | 通過：固定視角 OFF → 補光 → 強補光 → OFF，曝光適應後仍可辨識岩壁、地面與通道 |
+| 一般夜晚、移動與多人視點 | 尚待實機確認 |
 
-實機測試僅在主選單進行，完成後從遊戲選單正常退出。測試不代表所有顯示模式、HDR 或新版遊戲均相容。未使用遊戲除錯主控台。
+本機 Build 1.3.2 的這一處洞窟已驗證改善可見性，並驗證關閉還原。沒有修改洞窟曝光參數，因此不能推論洞窟變暗的唯一原因，也不能保證所有洞穴、顯示模式或版本一致。
+
+狀態提示為 `Lighting: OFF / Fill / Strong fill`，使用 ASCII 避免遊戲聊天出現中文亂碼。這項提示修正於下次完整啟動時載入，不要使用熱重載。
+
+API 參考：[Epic PointLightComponent 5.5](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/Components/UPointLightComponent?application_version=5.5)、[SetWorldLocation 5.5](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/Components/USceneComponent/K2_SetWorldLocation?application_version=5.5)。接口存在與本機渲染效果另由實機檢查確認。
