@@ -1,5 +1,5 @@
 {
-  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.5.jeb.1.brightness.2",
+  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.5.jeb.1.brightness.3",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -146,7 +146,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/LocalBrightness.lua",
-      "SHA256": "e48b6168100c17751261dd7cf6b4613db7bea96c99a64a715b684bc2fcfa04f7"
+      "SHA256": "826bc41b7ace5cbc3268acc2ddb59fd7085e3b422eb1dc199d9ea30a157dddc6"
     }
   ],
   "Edition": "public-client-with-remote-host-support"

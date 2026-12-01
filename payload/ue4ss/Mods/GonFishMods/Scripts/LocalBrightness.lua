@@ -2,8 +2,8 @@
 return function(config)
     local mode, light, camera, controller, lamp = 1
     local labels={"OFF","Fill","Strong fill"}
-    local powers={0,4,12}
-    local radii={0,3000,6000}
+    local powers={0,12,24}
+    local radii={0,6000,9000}
     local function valid(o)
         local ok,v=pcall(function()return o and o:IsValid()end)
         return ok and v==true
