@@ -1,0 +1,78 @@
+local dir=assert(arg[1])
+package.path=dir.."/?.lua;"..package.path
+local function obj(t)
+    function t:IsValid() return true end
+    function t:GetAddress() return tostring(self) end
+    return t
+end
+local world,cls=obj({}),obj({})
+local owner=obj({authority=true,HasAuthority=function(self)return self.authority end,
+    IsLocalController=function()return true end,GetWorld=function()return world end})
+local state=obj({TotemAmount=1,AllTotemSpawns={1,2,3,4},AllTotemSpawnTransforms={1,2,3},
+    tempTotems={222},Day=14,GetClass=function()return cls end,HasAuthority=function()return owner.authority end,
+    ForceNetUpdate=function()end})
+local gi=obj({totemsIDS={222},Gold=777})
+local static=obj({GetGameState=function()return state end,GetGameInstance=function()return gi end})
+function StaticFindObject(path)
+    if path=="/Script/Engine.Default__GameplayStatics" then return static end
+    assert(path=="/Game/GameState/BP_GameState.BP_GameState_C")
+    return cls
+end
+local rows={
+    [50]={"LeviathansTotem","Totem_BigFishModifier","BP_TotemOfTheLeviathan_C"},
+    [51]={"GoldenCatchTotem","Totem_GoldenCatchValueModifer","BP_GoldenCatchTotem_C"},
+    [52]={"FishFrenzyTotem","Totem_FishFrenzyModifer","BP_FishFrenzyTotem_C"}
+}
+local actors={PlayerController={owner}}
+for _,r in pairs(rows) do
+    local bought,level=r[1].."Bought?",r[1].."Level"
+    actors[r[3]]={}
+    state[bought],gi[bought],state[level],gi[level],state[r[2]]=false,false,0,0,1
+    state["OnRep_"..level]=function(self) self[r[2]]=1+self[level]*0.1 end
+end
+function FindAllOf(name) return assert(actors[name]) end
+function IsInGameThread() return true end
+local calls,keys,queue,last=0,{},{},nil
+function state:SVR_TOTEMSPAWN(id,skip)
+    assert(rows[id] and skip and owner.authority)
+    self.TotemAmount=self.TotemAmount+1
+    calls=calls+1
+end
+function ExecuteInGameThreadWithDelay(_,f)queue[#queue+1]=f end
+ModifierKey={CONTROL="ctrl",ALT="alt"}
+GonFishModAPI={
+    BindGameThreadKey=function(k,f,m) keys[m[1]..k]=f end,
+    SendLocalChatMessage=function(_,msg)last=msg end
+}
+local function press(key,modifier) keys[(modifier or "ctrl")..key]() end
+local function flush() while #queue>0 do table.remove(queue,1)() end end
+local function place(id)
+    local row=rows[id]
+    actors[row[3]]={obj({GetWorld=function()return world end})}
+    state[row[1].."Bought?"]=true
+end
+require("TotemControls")({EffectOverrides={[52]=0.4}})
+owner.authority=false
+press(123);press(123,"alt");assert(calls==0 and #gi.totemsIDS==1)
+owner.authority=true
+press(121);press(122);assert(state.LeviathansTotemLevel==0)
+press(123);press(123);assert(calls==1)
+flush();press(123);assert(calls==1,"timeout must not allow a duplicate")
+place(50);press(123)
+assert(gi.totemsIDS[1]==222 and gi.totemsIDS[2]==50 and gi["LeviathansTotemBought?"])
+assert(gi.LeviathansTotemLevel==1 and state.Totem_BigFishModifier==1.25)
+press(123);assert(#gi.totemsIDS==2 and calls==1 and state.Totem_BigFishModifier==1.25)
+press(122);press(122);press(122);press(123);assert(state.Totem_BigFishModifier==1.1)
+press(120);state.TotemAmount=3;press(123);assert(calls==1)
+state.TotemAmount=4;press(123);assert(calls==1)
+press(123,"alt")
+assert(gi.totemsIDS[1]==222 and gi.totemsIDS[2]==51 and #gi.totemsIDS==2)
+assert(state["GoldenCatchTotemBought?"] and gi["GoldenCatchTotemBought?"])
+assert(not state["LeviathansTotemBought?"] and not gi["LeviathansTotemBought?"])
+assert(gi.GoldenCatchTotemLevel==1 and gi.LeviathansTotemLevel==1)
+press(120);press(123);assert(calls==1 and not gi["FishFrenzyTotemBought?"])
+assert(gi.Gold==777 and state.Day==14 and state.TotemAmount==4 and #state.tempTotems==1 and state.tempTotems[1]==222)
+world=obj({});state.TotemAmount=1
+press(122);press(122);press(122);press(122);press(123);place(52);flush()
+assert(calls==2 and gi.totemsIDS[3]==52 and state.Totem_FishFrenzyModifer==0.4)
+print("Totem authority, native levels, modifiers, delayed spawn, deduplication, capacity and one-for-one replacement PASS")

@@ -37,24 +37,35 @@ local function fish(value,rot,fields)
     function f:K2_DestroyActor() assert(owner.authority);self.dead=true end
     actors[#actors+1]=f;return f
 end
-local under,equal,over,fresh=fish(29,1),fish(30,2),fish(30.1,2),fish(0,0)
-local special,held=fish(10,1,{heart=true}),fish(1,1,{["bPickedUp?"]=true})
-local carried=fish(20,2,{parent=obj({})})
-for i=1,14 do fish(1,1) end
-local queries=0
-local statics=obj({GetAllActorsOfClass=function(_,w,c,out)
-    assert(w==world and c==fishClass and owner.authority); queries=queries+1
-    for i,f in ipairs(actors)do out[i]=f end
-end})
+local raw39,raw40,cooked59,cooked60=fish(39,1),fish(40,1),fish(59,1),fish(60,1)
+for _,f in ipairs(actors) do f["isCooked?"]=false end
+cooked59["isCooked?"],cooked60["isCooked?"]=true,true
+local fresh=fish(0,0,{["isCooked?"]=false})
+local special=fish(1,1,{heart=true,["isCooked?"]=false})
+local carried=fish(3,1,{["isCooked?"]=true,parent=obj({})})
+local hooks,queue,objects={},{},{}
+function RegisterHook(path,f) hooks[path:match(":([^:]+)$")]=f end
+function RegisterLoadMapPostHook(f) end
+function ExecuteInGameThreadWithDelay(_,f)queue[#queue+1]=f end
 function StaticFindObject(path)
-    if path:find("GameplayStatics",1,true) then return statics end
-    if path:find("Heart",1,true) then return heart end
-    return fishClass
+    if path:find("BP_Fish_Heart",1,true) then return heart end
+    objects[path]=objects[path] or obj({})
+    return objects[path]
 end
-require("RottenFish")()
-owner.authority=false;timers[250]();assert(not under.dead and queries==0)
-owner.authority=true;timers[250]()
-assert(under.dead and equal.dead and not over.dead and not fresh.dead)
-assert(not special.dead and not carried.dead and not held.dead and not actors[13].dead)
-timers[250]();assert(actors[13].dead and queries==1)
-print("Host-only rot cleanup, 30-point boundary, fresh catches, heart, carried fish and bounded batches PASS")
+local function param(x)return {get=function()return x end}end
+local function flush()while #queue>0 do table.remove(queue,1)() end end
+require("RottenFish")();flush()
+assert(not timers[250],"fish cleanup must not poll")
+hooks.FishRotSvr(param(raw39));flush();assert(not raw39.dead)
+owner.authority=false
+hooks["New Day _ Rot"](param(raw39),param(2),param(3));hooks.FishRotSvr(param(raw39));flush()
+assert(not raw39.dead)
+owner.authority=true
+for _,f in ipairs(actors) do hooks["New Day _ Rot"](param(f),param(2),param(3)) end
+assert(not raw39.dead)
+raw39.PointValue=35
+for _,f in ipairs(actors) do hooks.FishRotSvr(param(f)) end
+flush()
+assert(raw39.dead and cooked59.dead and not raw40.dead and not cooked60.dead)
+assert(not fresh.dead and not special.dead and not carried.dead)
+print("Wake-only post-rot cleanup, strict raw 40/cooked 60 boundaries, authority and protected items PASS")

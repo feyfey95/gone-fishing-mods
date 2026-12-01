@@ -1,4 +1,6 @@
 return {
+    -- Optional extra raw effect factor per confirmed ID, e.g. [50]=1.4.
+    TotemControls = {enabled=true, EffectOverrides={}},
     NightVisibility = {enabled=true},
     RottenFish = {enabled=true},
     FloatingLantern = {enabled=true},

@@ -29,7 +29,9 @@ return function(config)
     for _, item in ipairs(shop.Items) do offers[#offers+1] = item.name.." "..item.price end
     line("杰布小屋　搖鈴呼叫杰布，點選商品後到小屋取貨。"..table.concat(offers,"／").." 金幣")
     if enabled("NightVisibility") then line("夜晚照明　夜間自動稍微提亮，天亮後恢復") end
-    if enabled("RottenFish") then line("腐魚清理　已腐爛且剩 30 分以下的掉落魚會自動消失") end
+    if enabled("RottenFish") then line("醒來腐爛後清理　生魚低於 40 分、熟魚低於 60 分會消失") end
+    if enabled("TotemControls") then line("房主圖騰　Ctrl + F9 選種類、F10 選等級、F11 選效果、F12 套用（四鍵皆按住 Ctrl）") end
+    if enabled("TotemControls") then line("替換已放置的圖騰　Alt + F9 選來源，Alt + F12 確認；正常儲存並重讀後更換") end
     if enabled("NightMusic") then line("夜間音樂　遊戲內經過 22:00 自動播放，最晚 05:00 停止") end
     if enabled("ForceEnablePerks") then line("角色 Perks　自動啟用") end
     if enabled("FasterBeerDrinking") then line("喝啤酒　使用原本喝酒操作即可加速") end

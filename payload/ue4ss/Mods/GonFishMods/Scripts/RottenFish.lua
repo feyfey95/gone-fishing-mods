@@ -1,36 +1,71 @@
 local P=require("GonFishPlayers")
-local path="/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish.BP_Fish_C"
+local fishPath="/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish.BP_Fish_C"
 
 return function()
-    local fish, nextFish, nextScan, lastWorld = {},1,0,nil
-    local statics, fishClass, heartClass
-    LoopInGameThreadWithDelay(250,function()
+    local marked,activeWorld,currentDay={},nil,nil
+    local bound={}
+    local function hostFish(param)
+        if not IsInGameThread() then return end
+        local actor=param:get()
         local world,pc=P.LocalWorld()
-        if not P.Valid(world) or not pc:HasAuthority() then
-            fish,nextFish,nextScan,lastWorld={},1,0,nil
-            return false
-        end
-        if not P.Same(lastWorld,world) then fish,nextFish,nextScan,lastWorld={},1,0,world end
-        if nextFish>#fish and os.time()>=nextScan then
-            if not P.Valid(statics) then statics=StaticFindObject("/Script/Engine.Default__GameplayStatics") end
-            if not P.Valid(fishClass) then fishClass=StaticFindObject(path) end
-            if not P.Valid(heartClass) then heartClass=StaticFindObject("/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish_Heart.BP_Fish_Heart_C") end
-            fish,nextFish,nextScan={},1,os.time()+10
-            if P.Valid(fishClass) and P.Valid(statics) then statics:GetAllActorsOfClass(world,fishClass,fish) end
-        end
-        for i=nextFish,math.min(#fish,nextFish+11) do
-            nextFish=i+1
-            local actor=fish[i]
-            if P.Valid(actor) and actor:HasAuthority() and P.Same(actor:GetWorld(),world) then
-                local rot,value=P.Read(actor,"rotCount"),P.Read(actor,"PointValue")
-                if type(rot)=="number" and rot>0 and type(value)=="number" and value<=30
-                    and not (P.Valid(heartClass) and actor:IsA(heartClass))
-                    and not P.Read(actor,"bPickedUp?") and not P.Read(actor,"inDog?") and not P.Read(actor,"impaled?")
-                    and not P.Valid(actor:GetAttachParentActor()) then
-                    actor:K2_DestroyActor()
-                end
+        if not P.Valid(pc) or not pc:HasAuthority() or not P.Valid(actor) or not actor:HasAuthority()
+            or not P.Same(actor:GetWorld(),world) then return end
+        if not P.Same(activeWorld,world) then marked,activeWorld,currentDay={},world,nil end
+        return actor
+    end
+    local function day(param,oldDay,newDay)
+        local actor=hostFish(param)
+        if not actor or newDay:get()<=oldDay:get() then return end
+        local dayNumber=newDay:get()
+        if currentDay~=dayNumber then marked,currentDay={},dayNumber end
+        marked[P.Id(actor)]={actor=actor,day=dayNumber}
+    end
+    local function finish(param)
+        local actor=hostFish(param)
+        local key=P.Id(actor)
+        local entry=key and marked[key]
+        if not entry or not P.Same(entry.actor,actor) then return end
+        marked[key]=nil
+        -- Let the original event and its multicast finish before destroying a pickup.
+        ExecuteInGameThreadWithDelay(1,function()
+            local world,pc=P.LocalWorld()
+            if currentDay~=entry.day or not P.Valid(pc) or not pc:HasAuthority() or not P.Valid(actor) or not actor:HasAuthority()
+                or not P.Same(world,actor:GetWorld()) then return end
+            local value,rot=P.Read(actor,"PointValue"),P.Read(actor,"rotCount")
+            local cooked=P.Read(actor,"isCooked?")
+            if type(cooked)~="boolean" or type(value)~="number" or type(rot)~="number" or rot<=0 then return end
+            if value >= (cooked and 60 or 40) then return end
+            local heart=StaticFindObject("/Game/Inventory/Pickups/Actors/FishesPhysical/BP_Fish_Heart.BP_Fish_Heart_C")
+            if (P.Valid(heart) and actor:IsA(heart)) or P.Read(actor,"bPickedUp?") or P.Read(actor,"bDogPickup?")
+                or P.Read(actor,"inDog?") or P.Read(actor,"impaled?") or P.Valid(actor:GetAttachParentActor()) then return end
+            actor:K2_DestroyActor()
+        end)
+    end
+    local function bind()
+        local ready=true
+        for name,callback in pairs({["New Day _ Rot"]=day,FishRotSvr=finish}) do
+            local path=fishPath..":"..name
+            local fn=StaticFindObject(path)
+            local id=P.Id(fn)
+            if not id then ready=false
+            elseif bound[name]~=id then
+                local ok=pcall(RegisterHook,path,callback)
+                if ok then bound[name]=id else ready=false end
             end
         end
-        return false
-    end)
+        return ready
+    end
+    -- Only look up unloaded UFunctions until both hooks are registered.
+    -- No timer enumerates fish or reads their value.
+    local generation=0
+    local function arm()
+        generation=generation+1
+        local mine=generation
+        local function attempt()
+            if mine==generation and not bind() then ExecuteInGameThreadWithDelay(3000,attempt) end
+        end
+        ExecuteInGameThreadWithDelay(100,attempt)
+    end
+    RegisterLoadMapPostHook(function() marked,activeWorld,currentDay={},nil,nil;arm() end)
+    arm()
 end

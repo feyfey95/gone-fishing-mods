@@ -4,11 +4,13 @@ package.path=feature_dir.."/?.lua;"..package.path
 FindAllOf=function()return {}end
 StaticFindObject=function()return {IsValid=function()return false end}end
 RegisterHook=function()end
+RegisterLoadMapPostHook=function()end
+ExecuteInGameThreadWithDelay=function()end
 local loaded, keys, loops, cancelled = {}, {}, {}, {}
 print = function() end
 Key = {ONE=0x31,TWO=0x32,SEVEN=0x37,EIGHT=0x38,F1=0x70}
 Key.F5, Key.F6, Key.F7, Key.F8 = 116, 117, 118, 119
-ModifierKey = {SHIFT=16, CONTROL=17}
+ModifierKey = {SHIFT=16, CONTROL=17, ALT=18}
 IsInGameThread = function() return true end
 ExecuteInGameThread = function(fn) fn() end
 RegisterKeyBind = function(key,mods,fn)
