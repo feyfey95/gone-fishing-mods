@@ -98,8 +98,10 @@ end
 -- Host totem editor inside the Esc guide. CheckBoxes act as radio options and
 -- push buttons (polled by the 150 ms menu timer, like the shop offers). All game
 -- changes go through GonFishTotems, the same paths as the Ctrl/Alt hotkeys.
+-- The totem list comes from the game's DT_Totems once the host is in a map.
 local function totemPanel(menu, box)
     local api, T = GonFishTotems, Text.Totem
+    local perRow = 4
     local function cell(w)
         local text, shown
         return {w=w,
@@ -113,6 +115,8 @@ local function totemPanel(menu, box)
     body:SetVisibility(1)
     local hostOnly = cell(label(menu, T.HostOnly))
     body:AddChild(hostOnly.w)
+    local loading = cell(label(menu, T.Loading))
+    body:AddChild(loading.w)
     local controls = cell(widget(menu,"VerticalBox"))
     body:AddChild(controls.w)
     local function text(wrap)
@@ -121,16 +125,21 @@ local function totemPanel(menu, box)
         controls.w:AddChild(c.w)
         return c
     end
-    local current = text(true)
-    local function row(title)
+    local function section()
+        local v = widget(menu,"VerticalBox")
+        controls.w:AddChild(v)
+        return v
+    end
+    local function row(parent, title)
         local r = widget(menu,"HorizontalBox")
         if title then r:AddChild(label(menu, title.."  ")) end
-        controls.w:AddChild(r)
+        parent:AddChild(r)
         return r
     end
-    local function radio(title, names)
-        local r, group = row(title), {}
+    local function radio(parent, title, names)
+        local group, r = {}
         for i, name in ipairs(names) do
+            if (i - 1) % perRow == 0 then r = row(parent, i == 1 and title or "    ") end
             local option = cell(label(menu, name))
             local b = widget(menu,"CheckBox")
             b:AddChild(option.w)
@@ -141,21 +150,26 @@ local function totemPanel(menu, box)
     end
     local function button(title)
         local b = control(menu, title)
-        row():AddChild(b)
+        row(controls.w):AddChild(b)
         return b
     end
-    local names = {}
-    for i, kind in ipairs(api.Types) do names[i] = (T.Types[kind.id] or kind.label).."  " end
-    local types = radio(T.Type, names)
-    local levels = radio(T.Level, {"0  ","1  ","2  ","3  "})
-    local effects = radio(T.Effect, {"","","","",""})
+    local current = text(true)
+    local typeArea = section()
+    local info = text(true)
+    local unverified = text(true)
+    unverified.text(T.Unverified)
+    local levels = radio(section(), T.Level, {"0  ","1  ","2  ","3  "})
+    local effects = radio(section(), T.Effect, {"","","","",""})
     local frenzy = text(false)
+    frenzy.text(T.FrenzyHint)
     local applyButton = button(T.Apply)
     text(true).text(T.ApplyHint)
-    local sources = radio(T.Source, names)
+    local sourceArea = section()
     local replaceButton = button(T.Replace)
     text(true).text(T.ReplaceHint)
     local result = text(true)
+    local catalog, types, sources
+    local function name(kind) return T.Types[kind.id] or kind.zh or kind.label end
     -- A newly checked option selects it; then every option mirrors the selection.
     local function pick(group, selected, choose)
         for i, option in ipairs(group) do
@@ -185,8 +199,19 @@ local function totemPanel(menu, box)
         if not open then return end
         local host = ctx.IsAuthority == true
         hostOnly.show(not host)
-        controls.show(host)
-        if not host then return end
+        if not host then loading.show(false); controls.show(false); return end
+        if not types then
+            catalog = api.Types()
+            if #catalog > 0 then
+                local names = {}
+                for i, kind in ipairs(catalog) do names[i] = name(kind).."  " end
+                types = radio(typeArea, T.Type, names)
+                sources = radio(sourceArea, T.Source, names)
+            end
+        end
+        loading.show(types == nil)
+        controls.show(types ~= nil)
+        if not types then return end
         local s = api.Selection()
         pick(types, s.type, api.SelectType)
         pick(levels, s.level + 1, function(i) api.SelectLevel(i - 1) end)
@@ -201,20 +226,22 @@ local function totemPanel(menu, box)
             option.cell.show(v ~= nil)
             if v ~= nil then option.label.text((v == false and T.NativeEffect or ("x"..number(v))).."  ") end
         end
-        frenzy.show(api.Types[s.type].id == 52)
-        frenzy.text(T.FrenzyHint)
+        local kind = catalog[s.type]
+        info.text(name(kind).." ("..kind.label..")"..(kind.description and kind.description ~= "" and ("\n"..kind.description) or ""))
+        unverified.show(not kind.verified)
+        frenzy.show(kind.id == 52)
         local message, n = api.LastMessage()
         if n ~= serial then serial = n; result.text(n > 0 and (T.Result..": "..message) or "") end
         ticks = ticks + 1
         if acted or ticks % 7 == 1 then
-            local list, parts = api.Current(), {}
-            for i, kind in ipairs(api.Types) do
+            local list, lines = api.Current(), {}
+            for i, k in ipairs(catalog) do
                 local c = list and list[i]
                 local state = not c and "-" or not c.placed and T.NotPlaced
-                    or ("Lv"..tostring(c.level).." x"..(type(c.effect) == "number" and number(c.effect) or "?"))
-                parts[i] = (T.Types[kind.id] or kind.label).." "..state
+                    or (T.Placed.." Lv"..tostring(c.level)..(type(c.effect) == "number" and (" x"..number(c.effect)) or ""))
+                lines[i] = name(k)..": "..state
             end
-            current.text(T.Current..": "..table.concat(parts, " | "))
+            current.text(T.Current.."\n"..table.concat(lines, "\n"))
         end
     end
 end

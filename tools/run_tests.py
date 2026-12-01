@@ -46,6 +46,8 @@ run(root / "tests/KeyActionsRegression.lua", src)
 run(root / "tests/FloatingLanternRegression.lua", src)
 run(root / "tests/NightAndRotRegression.lua", src)
 run(root / "tests/TotemControlsRegression.lua", src)
+run(root / "tests/TotemCatalogRegression.lua", src)
+run(root / "tests/TotemCatalogRegression.lua", src, "row-schema")
 run(root / "tests/TotemPanelRegression.lua", src)
 with tempfile.TemporaryDirectory(prefix="gfm-landmarks-") as store:
     (Path(store) / "GONEfishing/Saved").mkdir(parents=True)

@@ -11,9 +11,13 @@ return {
     Totem = {
         Title = "圖騰調整（房主）",
         HostOnly = "僅房主可在遊戲地圖中調整圖騰",
+        -- Other rows use the game's own DT_Totems name.
         Types = {[50] = "利維坦", [51] = "黃金漁獲", [52] = "狂熱魚群"},
+        Loading = "進入自己的世界後，會從遊戲資料表列出全部圖騰",
         Current = "目前",
         NotPlaced = "未放置",
+        Placed = "已放置",
+        Unverified = "此圖騰的效果欄位尚未驗證，目前只調整原生等級",
         Type = "種類",
         Level = "等級",
         Effect = "效果",
