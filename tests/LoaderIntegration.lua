@@ -8,7 +8,7 @@ RegisterLoadMapPostHook=function()end
 ExecuteInGameThreadWithDelay=function()end
 local loaded, keys, loops, cancelled = {}, {}, {}, {}
 print = function() end
-Key = {ONE=0x31,TWO=0x32,SEVEN=0x37,EIGHT=0x38,F1=0x70}
+Key = {ZERO=0x30,ONE=0x31,TWO=0x32,SEVEN=0x37,EIGHT=0x38,F1=0x70}
 Key.F5, Key.F6, Key.F7, Key.F8 = 116, 117, 118, 119
 ModifierKey = {SHIFT=16, CONTROL=17, ALT=18}
 IsInGameThread = function() return true end
@@ -45,6 +45,7 @@ assert(loops[1].delay==500)
 assert(loops[1].fn()==true and cancelled[1])
 assert(loaded.PlayerMovement and not loaded.CrazierGambles)
 assert(not loaded.LuckierFishBite and loaded.ForceEnablePerks and loaded.FasterBeerDrinking and not loaded.CustomFishingCursor)
+assert(keys[Key.ZERO], "brightness key missing")
 assert(keys[Key.SEVEN] and keys[Key.EIGHT] and not keys[Key.ONE] and not keys[Key.TWO] and not keys[Key.F1])
 assert(not GonFishModAPI.ModConfig.MultiplayerDiscovery.enabled)
 assert(GonFishModAPI.ModConfig.MultiplayerBridge.enabled)

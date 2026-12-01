@@ -1,5 +1,5 @@
 {
-  "Version": "0.8-ack-recovery-beta+landmarks.boats.purple.5.jeb.2.lantern.1.coop.9.totems.1",
+  "Version": "0.9-beta+landmarks.boats.purple.5.jeb.2.lantern.1.coop.9.totems.1.brightness.4",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -26,7 +26,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/settings.lua",
-      "SHA256": "b76d2a0e16b2cf9fe035e1ba512ecdcc20ae197532a5a283239dc80813ba9b13"
+      "SHA256": "d975865994aa14d6a011422303fc8131d1990b9390767a16040cabdb3c8f659f"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Lib/ExtendedBPHooker.dll",
@@ -62,7 +62,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/main.lua",
-      "SHA256": "17c422febf8501636d1330557856f9028c94573f7c5f1cd6ab6a5977d752d72d"
+      "SHA256": "04637ce5a0d9d25ddf7ee29ada9dac5a1fec7401345328f166bbeec9e986f388"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerBridge.lua",
@@ -142,7 +142,11 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ModGuide.lua",
-      "SHA256": "1cd26780e648b90238c1d798ef962d84f42bfd83be16953fd5b3ea3a9c3ba192"
+      "SHA256": "2fa7696e3a8ded5208d12b57c89c1ed216e099f0d5169e36b02792dbcb710a67"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/LocalBrightness.lua",
+      "SHA256": "68663355b834e152220d3fdabdb345ed762828b63b0024363c358cc403091d7f"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/KeyActions.lua",

@@ -1,4 +1,4 @@
-# 公開版 0.8 安裝與測試
+# 公開版 0.9 Beta 安裝與測試
 
 ## 完整更新
 
@@ -10,6 +10,8 @@
 UE4SS.dll 與 dwmapi.dll 仍使用指定 commit 682a75f103a61f4a5a8d396b9c2b43c8c1958c51；指定 Steam build 26855621。不同既有 loader 會停止安裝。安裝器核對 SHA256、備份並保留其他模組，不修改 SaveGames。權限不足時可在管理員 PowerShell 執行 Install.ps1。
 
 0.8 使用新版線上協定，雙方需同版；若出現 Host mod update required，請完整更新房主與客戶端並重開。舊版不能視為相容。公開版 loader 只載入白名單；舊 CrazierGambles、LuckierFishBite、CustomFishingCursor 會覆蓋為無功能佔位檔，不能從 enabled=true 重新啟用。
+
+0.9 Beta 沿用 0.8 線上協定與握手，因此握手不會擋下混用 0.8 的玩家；但提燈、房主圖騰、腐魚清理等 0.9 功能需要全員安裝同一份 0.9 套件。DLL 與 0.8 相同。
 
 ## 操作與房主服務
 
