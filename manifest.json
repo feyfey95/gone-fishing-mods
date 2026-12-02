@@ -1,5 +1,5 @@
 {
-  "Version": "0.9-beta+landmarks.boats.purple.5.jeb.3.lantern.1.coop.9.totems.6.brightness.4.chat-en.1.cleanup.1",
+  "Version": "0.9-beta+landmarks.boats.purple.5.jeb.3.lantern.1.coop.9.totems.6.brightness.4.chat-en.1.cleanup.1.grill.2",
   "SteamAppId": 3645890,
   "ExpectedSteamBuild": "26855621",
   "UE4SSCommit": "682a75f103a61f4a5a8d396b9c2b43c8c1958c51",
@@ -26,7 +26,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/settings.lua",
-      "SHA256": "d975865994aa14d6a011422303fc8131d1990b9390767a16040cabdb3c8f659f"
+      "SHA256": "e9cc73bcb741954a9e96ef22283ff39e347b48e71320102a860c9d111cf52f04"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Lib/ExtendedBPHooker.dll",
@@ -62,7 +62,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/main.lua",
-      "SHA256": "cd773750cfcb97160ba43bbfaa7d04010ec19e5a7e33b11c0986ab121f3a477a"
+      "SHA256": "81371ab0719769b4a1c7127dd8ead6419e71e743816a86ee51aa6a29681a92bb"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/MultiplayerBridge.lua",
@@ -138,7 +138,7 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/RoomMenus.lua",
-      "SHA256": "ad1724f40aa8ab0b422f0bcafa0160619232687b852af90b485c20a663c23f58"
+      "SHA256": "2fd6a49a562d9c5992157644d6a8eab3e952907ca4d15183351d5291217f3ffc"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/ModGuide.lua",
@@ -166,11 +166,15 @@
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/TotemControls.lua",
-      "SHA256": "3085a0c275052bd425adb4aa900ce687dd04256dd7f4330b818f2e82085c5dbc"
+      "SHA256": "7b1e54d6c33edb86235c175b671318fc1ebca7b14ea8d4d29140140bbb34e6c0"
     },
     {
       "Path": "ue4ss/Mods/GonFishMods/Scripts/UiText.lua",
-      "SHA256": "19c13277910363ecb066da0e9daf50c2a8a097bdb084d0a4ffb3d3edb1e6cbdc"
+      "SHA256": "51ec9807cd7e926b0f607396d8c12f5f2806be3965d27d600e30a86927c34af1"
+    },
+    {
+      "Path": "ue4ss/Mods/GonFishMods/Scripts/WormHearth.lua",
+      "SHA256": "39a33eb61f9c85d91b882fd943d96e17eefc545d8bdb2db9d6d5132370dadad8"
     }
   ],
   "Edition": "client-with-host-services"
