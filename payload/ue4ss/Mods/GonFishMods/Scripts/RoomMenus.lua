@@ -170,10 +170,10 @@ local function totemPanel(menu, box)
     local frenzy = text(false)
     frenzy.text(T.LowerHint)
     local applyButton = button(T.Apply)
-    text(true).text(T.ApplyHint)
+    local preview = text(true)
     local sourceArea = section()
     local replaceButton = button(T.Replace)
-    text(true).text(T.ReplaceHint)
+    local swap = text(true)
     local result = text(true)
     local catalog, types, sources
     local function name(kind) return T.Types[kind.id] or kind.zh or kind.label end
@@ -234,6 +234,9 @@ local function totemPanel(menu, box)
             if v ~= nil then option.label.text((v == false and T.NativeEffect or ("x"..number(v))).."  ") end
         end
         local kind = catalog[s.type]
+        local effect=s.modes[s.mode]
+        preview.text(T.Preview.."   "..name(kind).."   Lv"..s.level.."   "..(effect==false and T.NativeEffect or ("x"..number(effect))))
+        swap.text(T.Swap.."   "..name(catalog[s.source]).." -> "..name(kind).."\n"..T.ReplaceHint)
         info.text(name(kind).." ("..kind.label..")"..(kind.description and kind.description ~= "" and ("\n"..kind.description) or ""))
         unverified.show(not kind.verified)
         frenzy.show(kind.lower == true)
@@ -241,13 +244,15 @@ local function totemPanel(menu, box)
         if n ~= serial then serial = n; result.text(n > 0 and (T.Result..": "..message) or "") end
         ticks = ticks + 1
         if acted or ticks % 7 == 1 then
-            local list, lines = api.Current(), {}
+            local list, lines, absent = api.Current(), {}, {}
             for i, k in ipairs(catalog) do
                 local c = list and list[i]
                 local state = not c and "-" or not c.placed and T.NotPlaced
                     or (T.Placed.." Lv"..tostring(c.level)..(type(c.effect) == "number" and (" x"..number(c.effect)) or ""))
-                lines[i] = name(k)..": "..state
+                if c and not c.placed then absent[#absent+1]=name(k)
+                else lines[#lines+1]=name(k)..": "..state end
             end
+            if #absent>0 then lines[#lines+1]=T.Available.."   "..table.concat(absent," / ") end
             current.text(T.Current.."\n"..table.concat(lines, "\n"))
         end
     end
@@ -330,9 +335,29 @@ return function()
         end
         if not menu or not P.Same(menu,entry.menu) then
             if entry.view and P.Valid(entry.view.group) then entry.view.group:RemoveFromParent() end
-            entry.view,entry.menu = nil,menu
+            entry.view,entry.menu,entry.totems = nil,menu,nil
         end
         if not menu then return end
+        if entry.field=="CabinMerchantUI" and discover then
+            local gs=P.Read(menu,"GameStateRef")
+            local list=P.Read(menu,"TotemUpgradeDisplaySB_")
+            if P.Valid(gs) and P.Valid(list) then
+                local fields={}
+                for _,prefix in ipairs({"BountifulBaitTotem","FishFrenzyTotem","GildedFlowTotem","LeviathansTotem",
+                    "GoldenCatchTotem","TimelessLightTotem","SlowingMetabolismTotem"}) do
+                    fields[#fields+1]=tostring(P.Read(gs,prefix.."Bought?")).."/"..tostring(P.Read(gs,prefix.."Level"))
+                end
+                local signature=table.concat(fields,",")
+                if entry.totems~=signature then
+                    local populate=menu.PopulateTotemUpgrades
+                    if populate then
+                        list:ClearChildren()
+                        populate(menu)
+                    end
+                    entry.totems=signature
+                end
+            end
+        end
         local parent = entry.parent(menu)
         if entry.view and (not P.Valid(entry.view.group) or not P.Valid(parent) or not P.Same(entry.view.group:GetParent(),parent)) then
             if P.Valid(entry.view.group) then entry.view.group:RemoveFromParent() end

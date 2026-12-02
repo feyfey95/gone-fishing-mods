@@ -113,7 +113,7 @@ assert(#typeArea.children==2 and #typeArea.children[1].children==5 and #typeArea
 assert(#sourceArea.children==2,"replace source lists every type")
 assert(option(typeArea,1).children[1].text:find(Text.Totem.Types[50],1,true))
 assert(option(typeArea,4).children[1].text:find("GAME-ZH-60",1,true),"unverified rows use the game's own name")
-for _,line in ipairs({Text.Totem.Types[50]..": "..Text.Totem.Placed.." Lv3 x1.25","GAME-ZH-62: "..Text.Totem.Placed.." Lv2","GAME-ZH-60: "..Text.Totem.NotPlaced}) do
+for _,line in ipairs({Text.Totem.Types[50]..": "..Text.Totem.Placed.." Lv3 x1.25","GAME-ZH-62: "..Text.Totem.Placed.." Lv2",Text.Totem.Available}) do
     assert(current_text.text:find(line,1,true),line)
 end
 assert(current_text.text:find("Lv3 x1.25",1,true) and not current_text.text:find("Lv2 x",1,true),"no multiplier for unverified rows")
@@ -127,7 +127,7 @@ assert(info.text:find("GAME-ZH-62",1,true) and info.text:find("Bountiful Bait",1
 option(typeArea,4).checked=true; timer(); assert(info.text:find("DESC-60",1,true),"game description shown")
 option(typeArea,3).checked=true; timer(); assert(frenzyHint.visibility==0 and option(effectArea,5).visibility==0)
 option(typeArea,6).checked=true; option(levelArea,3).checked=true; timer()
-assert(sel.type==6 and sel.level==2)
+assert(sel.type==6 and sel.level==2 and c[9].text:find("Lv2",1,true))
 option(typeArea,6).checked=false; timer(); assert(option(typeArea,6).checked,"clicking the selected option keeps it selected")
 local apply=applyRow.children[1]
 apply.checked=true; timer()

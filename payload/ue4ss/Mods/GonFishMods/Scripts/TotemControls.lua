@@ -215,6 +215,8 @@ return function(config)
             or (kind.effect and type(P.Read(state,kind.effect))~="number") then return "Game fields do not match this version; level not applied" end
         local ids=P.Read(instance,"totemsIDS")
         if ids==nil then return "Native totem list not ready" end
+        local oldWorldBought=P.Read(state,bought)
+        if type(oldWorldBought)~="boolean" then return "World ownership field not ready" end
         local oldLevel,oldSaved,oldBought=state[field],instance[field],instance[bought]
         local oldFactor=kind.effect and state[kind.effect]
         local before,after=snapshot(state)
@@ -230,16 +232,18 @@ return function(config)
             end
             state[field]=selected
             instance[field]=selected
+            state[bought]=true
             instance[bought]=true
             state["OnRep_"..field](state)
             after=snapshot(state)
             if factor~=false then state[kind.effect]=factor end
-            assert(state[field]==selected and instance[field]==selected and instance[bought]==true,"level")
+            assert(state[field]==selected and instance[field]==selected and instance[bought]==true and state[bought]==true,"level")
             if factor~=false then assert(math.abs(state[kind.effect]-factor)<=0.00001*factor,"effect") end
             state:ForceNetUpdate()
         end)
         if not ok then
             if append then instance.totemsIDS=original end
+            state[bought]=oldWorldBought
             state[field],instance[field],instance[bought]=oldLevel,oldSaved,oldBought
             pcall(function()state["OnRep_"..field](state)end)
             if kind.effect then state[kind.effect]=oldFactor end
@@ -278,7 +282,7 @@ return function(config)
             or type(P.Read(state,field))~="number" or (kind.effect and type(P.Read(state,kind.effect))~="number") then return note("Totem data not ready") end
         local count=kind.actor and actors(world,kind) or (bought and 1 or 0)
         if not P.Same(requestWorld,world) then sent,requestWorld={},world end
-        if count==1 and bought then sent[kind.id]=nil;return note(edit(state,instance,kind,level,factor)) end
+        if count==1 then sent[kind.id]=nil;return note(edit(state,instance,kind,level,factor)) end
         if sent[kind.id] then return note("Spawn already requested for this type; check the scene (not resent on this map)") end
         if count~=0 or bought or contains(ids,kind.id) or contains(restored,kind.id) then
             return note("Totem registered; wait for the scene to finish loading (no duplicate placement)")
@@ -325,7 +329,7 @@ return function(config)
             if pending~=ticket then return end
             local w,_,s,gi=host()
             if not P.Same(w,world) or not P.Same(s,state) then pending=nil;return end
-            local ready=P.Read(s,kind.prefix.."Bought?")==true and (not kind.actor or actors(w,kind)==1)
+            local ready=(kind.actor and actors(w,kind)==1) or (not kind.actor and P.Read(s,kind.prefix.."Bought?")==true)
             -- Judge removals only once the spawn settled, not mid-respawn.
             if ready then
                 pending=nil
@@ -428,7 +432,7 @@ return function(config)
             if not world then return nil end
             local list={}
             for i,kind in ipairs(catalog) do
-                list[i]={placed=placed(world,state,kind),level=P.Read(state,kind.prefix.."Level"),
+                list[i]={placed=P.Read(state,kind.prefix.."Bought?")==true,level=P.Read(state,kind.prefix.."Level"),
                     effect=kind.effect and P.Read(state,kind.effect) or nil}
             end
             return list

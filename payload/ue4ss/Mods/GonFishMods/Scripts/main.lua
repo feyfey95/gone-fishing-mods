@@ -1,6 +1,6 @@
 -- Explicit allowlist: old settings cannot re-enable modules that were removed.
 local supported = {
-    LocalBrightness=true,
+    WormHearth=true, LocalBrightness=true,
     TotemControls=true,
     NightMusic=true, NightVisibility=true, RottenFish=true, HollowPurple=true, RoomMenus=true, FloatingLantern=true,
     ForceEnablePerks=true, FasterBeerDrinking=true,
